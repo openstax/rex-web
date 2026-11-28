@@ -315,6 +315,176 @@ describe('Card', () => {
     expect(() => component.root.findByType(EditCard)).toThrow();
   });
 
+  describe('which view is shown', () => {
+    const style = highlightStyles[0].label;
+
+    const renderCard = (data: Partial<HighlightData> | undefined, active: boolean) => {
+      store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+      store.dispatch(receivePage({...page, references: []}));
+      if (data) {
+        store.dispatch(receiveHighlights({
+          highlights: [{ id: highlightData.id, ...data }] as HighlightData[],
+          pageId: '123',
+        }));
+      }
+      if (active) {
+        store.dispatch(focusHighlight(highlight.id));
+      }
+      return renderer.create(<TestContainer store={store}>
+        <Card {...cardProps} />
+      </TestContainer>, {createNodeMock});
+    };
+
+    const cases: Array<[string, Partial<HighlightData> | undefined, boolean, 'nothing' | 'note' | 'edit']> = [
+      ['a new selection that is not focused', undefined, false, 'nothing'],
+      ['a new selection that is focused', undefined, true, 'edit'],
+      ['a highlight without a note that is not focused', { color: style }, false, 'nothing'],
+      ['a highlight without a note that is focused', { color: style }, true, 'edit'],
+      ['a highlight with a note that is not focused', { annotation: 'adsf', color: style }, false, 'note'],
+      ['a highlight with a note that is focused', { annotation: 'adsf', color: style }, true, 'note'],
+      [
+        'a note with an unknown colour that is focused',
+        { annotation: 'adsf', color: 'asdfasdfadsf' as HighlightColorEnum },
+        true,
+        'edit',
+      ],
+    ];
+
+    cases.forEach(([name, data, active, expected]) => {
+      it(`shows ${expected === 'nothing' ? 'nothing' : expected === 'note' ? 'the note' : 'the edit card'} for ${name}`, () => {
+        const component = renderCard(data, active);
+
+        expect(component.root.findAllByType(DisplayNote).length).toBe(expected === 'note' ? 1 : 0);
+        expect(component.root.findAllByType(EditCard).length).toBe(expected === 'edit' ? 1 : 0);
+      });
+    });
+
+    it('goes back to the note when another highlight takes focus while editing', () => {
+      const component = renderCard({ annotation: 'adsf', color: style }, true);
+      renderer.act(() => {
+        component.root.findByType(DisplayNote).props.onEdit();
+      });
+      expect(component.root.findAllByType(EditCard).length).toBe(1);
+
+      renderer.act(() => {
+        store.dispatch(focusHighlight('another-highlight'));
+      });
+
+      expect(component.root.findAllByType(EditCard).length).toBe(0);
+      expect(component.root.findAllByType(DisplayNote).length).toBe(1);
+    });
+
+    it('shows nothing for a highlight that was removed', () => {
+      const component = renderCard({ annotation: 'adsf', color: style }, true);
+      renderer.act(() => {
+        component.root.findByType(DisplayNote).props.onRemove();
+      });
+
+      expect(component.root.findAllByType(DisplayNote).length).toBe(0);
+      expect(component.root.findAllByType(EditCard).length).toBe(0);
+    });
+
+    it('shows nothing until the book and page have loaded', () => {
+      const component = renderer.create(<TestContainer store={store}>
+        <Card {...cardProps} />
+      </TestContainer>, {createNodeMock});
+      store.dispatch(receiveHighlights({
+        highlights: [{ id: highlightData.id, annotation: 'adsf', color: style }] as HighlightData[],
+        pageId: '123',
+      }));
+
+      expect(component.root.findAllByType(DisplayNote).length).toBe(0);
+      expect(component.root.findAllByType(EditCard).length).toBe(0);
+    });
+  });
+
+  describe('card height', () => {
+    const style = highlightStyles[0].label;
+
+    const renderCard = (data: Partial<HighlightData>, active: boolean, onHeightChange: jest.Mock) => {
+      store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+      store.dispatch(receivePage({...page, references: []}));
+      store.dispatch(receiveHighlights({
+        highlights: [{ id: highlightData.id, ...data }] as HighlightData[],
+        pageId: '123',
+      }));
+      if (active) {
+        store.dispatch(focusHighlight(highlight.id));
+      }
+      let component!: renderer.ReactTestRenderer;
+      renderer.act(() => {
+        component = renderer.create(<TestContainer store={store}>
+          <Card {...cardProps} onHeightChange={onHeightChange} />
+        </TestContainer>, {createNodeMock});
+      });
+      return component;
+    };
+
+    it('is cleared for a highlight without a note that is not focused', () => {
+      const onHeightChange = jest.fn();
+      renderCard({ color: style }, false, onHeightChange);
+
+      expect(onHeightChange).toHaveBeenCalledWith({ current: null });
+    });
+
+    it('is not cleared for a focused highlight', () => {
+      const onHeightChange = jest.fn();
+      renderCard({ color: style }, true, onHeightChange);
+
+      expect(onHeightChange).not.toHaveBeenCalledWith({ current: null });
+    });
+
+    it('is not cleared for a highlight with a note', () => {
+      const onHeightChange = jest.fn();
+      renderCard({ annotation: 'adsf', color: style }, false, onHeightChange);
+
+      expect(onHeightChange).not.toHaveBeenCalledWith({ current: null });
+    });
+
+    it('is cleared when the note of a highlight that is not focused is removed', () => {
+      const onHeightChange = jest.fn();
+      renderCard({ annotation: 'adsf', color: style }, false, onHeightChange);
+
+      renderer.act(() => {
+        store.dispatch(receiveHighlights({
+          highlights: [{ id: highlightData.id, color: style }] as HighlightData[],
+          pageId: '123',
+        }));
+      });
+
+      expect(onHeightChange).toHaveBeenCalledWith({ current: null });
+    });
+  });
+
+  describe('has-note class', () => {
+    const style = highlightStyles[0].label;
+
+    it('is on the highlight elements while the highlight has a note, and removed when the note is deleted', () => {
+      store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+      store.dispatch(receivePage({...page, references: []}));
+      store.dispatch(receiveHighlights({
+        highlights: [{ id: highlightData.id, annotation: 'adsf', color: style }] as HighlightData[],
+        pageId: '123',
+      }));
+      const element = highlight.elements[0] as unknown as HTMLElement;
+
+      renderer.act(() => {
+        renderer.create(<TestContainer store={store}>
+          <Card {...cardProps} />
+        </TestContainer>, {createNodeMock});
+      });
+      expect(element.classList.contains('has-note')).toBe(true);
+
+      renderer.act(() => {
+        store.dispatch(receiveHighlights({
+          highlights: [{ id: highlightData.id, color: style }] as HighlightData[],
+          pageId: '123',
+        }));
+      });
+      expect(element.classList.contains('has-note')).toBe(false);
+    });
+  });
+
   it('removes when DisplayNote calls onRemove', () => {
     const currentHighlight = {
       annotation: 'adsf',

@@ -19,6 +19,7 @@ import EditCard, { EditCardProps } from './EditCard';
 import Note from './Note';
 import * as onClickOutsideModule from './utils/onClickOutside';
 import { MAIN_CONTENT_ID } from '../../../context/constants';
+import { onEscCallbacks } from '../../../reactUtils';
 import { renderToDom } from '../../../../test/reactutils';
 import { ConfirmationToastProvider } from '../../components/ConfirmationToast';
 
@@ -677,6 +678,140 @@ describe('EditCard', () => {
       cleanup();
     });
 
+  });
+
+  describe('Leaving edit mode', () => {
+    const annotated = () => {
+      highlight.getStyle.mockReturnValue('red');
+      const { component, cleanup } = renderAuthenticatedEditCard({
+        ...editCardProps,
+        data: { ...highlightData, annotation: 'qwer' },
+        isActive: true,
+      });
+      // Flush mount effects so the hideCardEvent listener and the Esc callback are registered.
+      renderer.act(() => undefined);
+      const note = component.root.findByType(Note);
+      renderer.act(() => {
+        note.props.onChange('asdf');
+      });
+      return { component, note, cleanup };
+    };
+
+    const triggers: Array<[string, (component: renderer.ReactTestRenderer) => void]> = [
+      ['the Cancel button', (component) => renderer.act(() => {
+        makeFindByTestId(component.root)('cancel').props.onClick({ preventDefault: jest.fn() });
+      })],
+      ['Escape', () => renderer.act(() => {
+        onEscCallbacks[onEscCallbacks.length - 1]();
+      })],
+      ['hideCardEvent', () => renderer.act(() => {
+        assertDocument().dispatchEvent(new CustomEvent('hideCardEvent', { bubbles: true }));
+      })],
+    ];
+
+    beforeEach(() => {
+      onEscCallbacks.length = 0;
+    });
+
+    triggers.forEach(([name, trigger]) => {
+      it(`${name} discards the typed note, clears the unsaved flag and closes the form`, () => {
+        const { component, note, cleanup } = annotated();
+        expect(component.root.findAllByType('button').length).toBe(2);
+        expect(note.props.note).toBe('asdf');
+
+        trigger(component);
+
+        expect(note.props.note).toBe('qwer');
+        expect(editCardProps.setAnnotationChangesPending).toHaveBeenLastCalledWith(false);
+        expect(editCardProps.onCancel).toHaveBeenCalled();
+        expect(component.root.findAllByType('button').length).toBe(0);
+        expect(editCardProps.onBlur).not.toHaveBeenCalled();
+        cleanup();
+      });
+
+      it(`${name} announces hideCardEvent exactly once so the card wrapper can return focus`, () => {
+        const { component, note, cleanup } = annotated();
+        const textarea = assertDocument().createElement('textarea');
+        (note.props.textareaRef as any).current = textarea;
+        assertDocument().body.appendChild(textarea);
+        const announced = jest.fn();
+        assertDocument().addEventListener('hideCardEvent', announced);
+
+        trigger(component);
+
+        expect(announced).toHaveBeenCalledTimes(1);
+
+        assertDocument().removeEventListener('hideCardEvent', announced);
+        textarea.remove();
+        cleanup();
+      });
+    });
+
+    it('cancelling the delete confirmation goes back to editing the note', () => {
+      const { component, cleanup } = renderAuthenticatedEditCard({
+        ...editCardProps,
+        data: { ...highlightData, annotation: 'qwer' },
+        isActive: true,
+      });
+      const findByTestId = makeFindByTestId(component.root);
+      renderer.act(() => {
+        component.root.findByType(Note).props.onChange('');
+      });
+      renderer.act(() => {
+        findByTestId('save').props.onClick({ preventDefault: jest.fn() });
+      });
+      expect(component.root.findAllByType('button').length).toBe(0);
+
+      const confirmation = findByTestId('confirm-delete');
+      renderer.act(() => {
+        confirmation.props.onCancel();
+        confirmation.props.always();
+      });
+
+      expect(component.root.findAllByType('button').length).toBe(2);
+      cleanup();
+    });
+
+    it('saving an emptied note on a highlight that has no note saves without asking', () => {
+      const { component, cleanup } = renderAuthenticatedEditCard({
+        ...editCardProps,
+        data: { ...highlightData, annotation: undefined },
+        isActive: true,
+        shouldFocusCard: true,
+      });
+      const findByTestId = makeFindByTestId(component.root);
+      renderer.act(() => {
+        component.root.findByType(Note).props.onChange('');
+      });
+      renderer.act(() => {
+        findByTestId('save').props.onClick({ preventDefault: jest.fn() });
+      });
+
+      expect(() => findByTestId('confirm-delete')).toThrow();
+      expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+        payload: expect.objectContaining({ id: highlightData.id }),
+      }));
+      expect(editCardProps.onCancel).toHaveBeenCalled();
+      cleanup();
+    });
+
+    it('saving a note puts focus back on the highlight', () => {
+      const { component, cleanup } = renderAuthenticatedEditCard({
+        ...editCardProps,
+        data: highlightData,
+        isActive: true,
+        shouldFocusCard: true,
+      });
+      renderer.act(() => {
+        component.root.findByType(Note).props.onChange('asdf');
+      });
+      renderer.act(() => {
+        makeFindByTestId(component.root)('save').props.onClick({ preventDefault: jest.fn() });
+      });
+
+      expect(highlight.focus).toHaveBeenCalled();
+      cleanup();
+    });
   });
 
   describe('Tab trapping', () => {
