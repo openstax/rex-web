@@ -148,6 +148,13 @@ function ActiveEditCard({
     return () => document.removeEventListener('hideCardEvent', leaveEditing);
   }, [leaveEditing]);
 
+  // Removing the editor discards the draft, whichever listener got there first.
+  const setAnnotationChangesPendingRef = React.useRef(setAnnotationChangesPending);
+  setAnnotationChangesPendingRef.current = setAnnotationChangesPending;
+  React.useEffect(() => () => {
+    setAnnotationChangesPendingRef.current(false);
+  }, []);
+
   const cancelEditing = React.useCallback((e?: React.FormEvent) => {
     e?.preventDefault();
     assertDocument().dispatchEvent(new CustomEvent('hideCardEvent', { bubbles: true }));

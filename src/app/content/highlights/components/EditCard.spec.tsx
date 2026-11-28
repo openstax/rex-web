@@ -750,6 +750,37 @@ describe('EditCard', () => {
       });
     });
 
+    it('clears the unsaved flag when an earlier hideCardEvent listener removes the editor first', () => {
+      // CardWrapper listens first and its update can remove the editor before the editor's own
+      // listener has run, so a discarded draft must not stay counted as unsaved.
+      let component: renderer.ReactTestRenderer | undefined;
+      const removeEditor = () => renderer.act(() => component?.unmount());
+      assertDocument().addEventListener('hideCardEvent', removeEditor);
+
+      const rendered = renderAuthenticatedEditCard({
+        ...editCardProps,
+        data: { ...highlightData, annotation: undefined },
+        isActive: true,
+        shouldFocusCard: true,
+      });
+      component = rendered.component;
+      renderer.act(() => undefined);
+      renderer.act(() => {
+        rendered.component.root.findByType(Note).props.onChange('draft');
+      });
+      expect(editCardProps.setAnnotationChangesPending).toHaveBeenLastCalledWith(true);
+
+      // Not wrapped in act: a native event is not batched, so the first listener's update is applied
+      // before the next listener runs. React warns about updates outside act, which is expected here.
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      makeFindByTestId(rendered.component.root)('cancel').props.onClick({ preventDefault: jest.fn() });
+      consoleError.mockRestore();
+
+      expect(editCardProps.setAnnotationChangesPending).toHaveBeenLastCalledWith(false);
+      assertDocument().removeEventListener('hideCardEvent', removeEditor);
+      rendered.cleanup();
+    });
+
     it('cancelling the delete confirmation goes back to editing the note', () => {
       const { component, cleanup } = renderAuthenticatedEditCard({
         ...editCardProps,
