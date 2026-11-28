@@ -1,55 +1,11 @@
 /**
- * EditCard Component
+ * The card for creating a highlight or editing its note. The caller chooses the view (see
+ * `chooseCardView`): the login box, the "create highlight" prompt, or the editor.
  *
- * Provides an editable interface for highlight annotations in REX.
- *
- * ## Responsibilities
- *
- * - **Authentication**: Prompts login for unauthenticated users
- * - **Highlight Creation**: Creates new highlights from text selections
- * - **Highlight Editing**: Allows color changes and annotation updates
- * - **Highlight Deletion**: Removes highlights with confirmation
- *
- * ## Component Architecture
- *
- * The EditCard has been refactored to follow SOLID principles by extracting
- * components and hooks into separate modules:
- *
- * - `EditCard/AuthenticationGate.tsx` - Authentication logic
- * - `EditCard/hooks.ts` - Business logic (remove, color change, save)
+ * - `EditCard/AuthenticationGate.tsx` - the card frame and the login and prompt views
+ * - `EditCard/hooks.ts` - removing, changing the colour and saving
  * - `EditCard/ActionButtons.tsx` - Save and Cancel buttons
- * - `EditCard/AnnotationEditor.tsx` - Annotation textarea
- *
- * ## State Management Strategy
- *
- * **Local State** (this component):
- * - `pendingAnnotation` - Current text in textarea (may differ from saved)
- * - `editingAnnotation` - Whether annotation textarea is in edit mode
- * - `confirmingDelete` - Whether delete confirmation dialog is showing
- *
- * **Redux State** (via actions/selectors):
- * - Saved highlight data (color, annotation, position)
- * - User authentication status
- * - Annotation changes pending flag
- *
- * ## Event Flow
- *
- * 1. User selects text → Highlight created → EditCard shown
- * 2. User chooses color → useOnColorChange hook → Redux update
- * 3. User types note → AnnotationEditor → Local state update
- * 4. User clicks Save → SaveButton → useSaveAnnotation → Redux update
- * 5. User clicks outside → Focus lost → Card hidden
- *
- * @example
- * <EditCard
- *   isActive={true}
- *   highlight={highlight}
- *   pageId="page-123"
- *   locationFilterId="chapter-5"
- *   onCreate={handleCreate}
- *   onBlur={handleBlur}
- *   // ... other props
- * />
+ * - `EditCard/AnnotationEditor.tsx` - the note textarea
  */
 
 import { Highlight } from '@openstax/highlighter';
@@ -57,9 +13,9 @@ import { FocusEvent, HTMLElement, HTMLTextAreaElement } from '@openstax/types/li
 import React from 'react';
 import { useAnalyticsEvent } from '../../../../helpers/analytics';
 import { ButtonGroup } from '../../../components/Button';
-import { useTrapTabNavigation } from '../../../reactUtils';
+import { useOnEsc, useTrapTabNavigation } from '../../../reactUtils';
 import { MAIN_CONTENT_ID } from '../../../context/constants';
-import { assertDocument } from '../../../utils';
+import { assertDefined, assertDocument } from '../../../utils';
 import { useIntl } from 'react-intl';
 import {
   clearFocusedHighlight,
@@ -67,6 +23,7 @@ import {
 } from '../actions';
 import { useConfirmationToastContext } from '../../components/ConfirmationToast';
 import { HighlightData } from '../types';
+import { EditCardView } from './cardView';
 import ColorPicker from './ColorPicker';
 import Confirmation from './Confirmation';
 import { LoginOrEdit } from './EditCard/AuthenticationGate';
@@ -76,6 +33,7 @@ import { useOnRemove, useOnColorChange, useSaveAnnotation } from './EditCard/hoo
 import './EditCard.css';
 
 export interface EditCardProps {
+  view: EditCardView;
   isActive: boolean;
   hasUnsavedHighlight: boolean;
   highlight: Highlight;
@@ -103,19 +61,13 @@ export interface EditCardProps {
 // tslint:disable-next-line:variable-name
 const EditCard = React.forwardRef<HTMLElement, EditCardProps>((props, ref) => {
   const element = React.useRef<HTMLElement>(null);
-
-  if (!props.isActive) {
-    return null;
-  }
-
   const isNewSelection = props.highlight.elements.length === 0;
 
   return (
     <LoginOrEdit
       className={`edit-card ${props.className || ''}`}
       isNewSelection={isNewSelection}
-      shouldFocusCard={props.shouldFocusCard}
-      hasAnnotation={Boolean(props.data?.annotation)}
+      view={props.view}
       onBlur={props.onBlur}
       fref={ref}
       elementRef={element}
@@ -127,58 +79,81 @@ const EditCard = React.forwardRef<HTMLElement, EditCardProps>((props, ref) => {
       data-has-query={props['data-has-query']}
       style={props.style}
     >
-      <ActiveEditCard props={props} element={element} />
+      <ActiveEditCard {...props} element={element} isNewSelection={isNewSelection} />
     </LoginOrEdit>
   );
 });
 
+type ActiveEditCardProps = EditCardProps & {
+  element: React.RefObject<HTMLElement>;
+  isNewSelection: boolean;
+};
+
 /**
- * ActiveEditCard - Main editing interface component
- *
- * Coordinates the editing interface with careful focus management:
- * - When clicking outside → Blur card (unless editing)
- * - When clicking in main content → Remove text selection
- * - When pressing Tab → Trap focus within card (accessibility)
+ * The editor: colour picker, note textarea and Save/Cancel. Clicking the main content hides the
+ * card unless the note is being edited, and Tab stays inside an existing highlight's form.
  */
 function ActiveEditCard({
-  props,
   element,
-}: {
-  props: React.PropsWithChildren<EditCardProps>;
-  element: React.RefObject<HTMLElement>;
-}) {
-  const defaultAnnotation = React.useMemo(() => props.data?.annotation ?? '', [props.data]);
-
-  const [pendingAnnotation, setPendingAnnotation] = React.useState<string>(defaultAnnotation);
-
-  const resetAnnotation = React.useCallback(() => {
-    setPendingAnnotation(defaultAnnotation);
-  }, [defaultAnnotation]);
-
-  const [editingAnnotation, setEditing] = React.useState(Boolean(props?.data?.annotation));
-
+  isNewSelection,
+  isActive,
+  hasUnsavedHighlight,
+  highlight,
+  locationFilterId,
+  pageId,
+  data,
+  shouldFocusCard,
+  onCreate,
+  onBlur,
+  setAnnotationChangesPending,
+  onRemove,
+  onCancel,
+  onHeightChange,
+}: ActiveEditCardProps) {
+  const savedAnnotation = data?.annotation ?? '';
+  const [pendingAnnotation, setPendingAnnotation] = React.useState<string>(savedAnnotation);
+  const [editingAnnotation, setEditing] = React.useState(Boolean(savedAnnotation));
   const [confirmingDelete, setConfirmingDelete] = React.useState<boolean>(false);
 
-  // Escape in an emptied textarea makes Note announce hideCardEvent. Moving focus back to the
-  // highlight is not enough on its own: LoginOrEdit renders the form whenever the highlight has a
-  // saved annotation, whatever shouldFocusCard says, so for an annotated highlight the form stayed
-  // open and the next Tab routed straight back into it. Leave edit mode as well, exactly as
-  // Cancel does, so the card collapses to its note display and Tab continues past it.
-  const { onCancel, setAnnotationChangesPending } = props;
+  const resetAnnotation = React.useCallback(() => {
+    setPendingAnnotation(savedAnnotation);
+  }, [savedAnnotation]);
+
+  const onAnnotationChange = React.useCallback(
+    (newValue: string) => {
+      const unsaved = newValue !== savedAnnotation;
+
+      setPendingAnnotation(newValue);
+      if (unsaved !== hasUnsavedHighlight) {
+        setAnnotationChangesPending(unsaved);
+      }
+      setEditing(true);
+    },
+    [savedAnnotation, hasUnsavedHighlight, setAnnotationChangesPending]
+  );
+
+  // Esc in an emptied textarea (Note) and cancelEditing both announce hideCardEvent. The card
+  // leaves edit mode, which for an annotated highlight collapses it to its note display, so Tab
+  // continues past it.
+  const leaveEditing = React.useCallback(() => {
+    resetAnnotation();
+    setAnnotationChangesPending(false);
+    setEditing(false);
+    onCancel();
+  }, [resetAnnotation, setAnnotationChangesPending, onCancel]);
+
   React.useEffect(() => {
-    const handler = () => {
-      resetAnnotation();
-      setAnnotationChangesPending(false);
-      setEditing(false);
-      onCancel();
-    };
-
     const document = assertDocument();
-    document.addEventListener('hideCardEvent', handler);
-    return () => document.removeEventListener('hideCardEvent', handler);
-  }, [onCancel, resetAnnotation, setAnnotationChangesPending]);
+    document.addEventListener('hideCardEvent', leaveEditing);
+    return () => document.removeEventListener('hideCardEvent', leaveEditing);
+  }, [leaveEditing]);
 
-  const { onBlur, hasUnsavedHighlight } = props;
+  const cancelEditing = React.useCallback((e?: React.FormEvent) => {
+    e?.preventDefault();
+    assertDocument().dispatchEvent(new CustomEvent('hideCardEvent', { bubbles: true }));
+  }, []);
+
+  useOnEsc(isActive && editingAnnotation && Boolean(data), cancelEditing);
 
   const blurIfNotEditing = React.useCallback(() => {
     if (!hasUnsavedHighlight && !editingAnnotation) {
@@ -195,11 +170,11 @@ function ActiveEditCard({
       const targetAsNode = target as HTMLElement;
       const mainEl = document?.getElementById(MAIN_CONTENT_ID);
 
-      if (!props.data?.color && targetAsNode !== mainEl && mainEl?.contains(targetAsNode)) {
+      if (!data?.color && targetAsNode !== mainEl && mainEl?.contains(targetAsNode)) {
         blurIfNotEditing();
       }
     },
-    [blurIfNotEditing, props.data?.color]
+    [blurIfNotEditing, data?.color]
   );
 
   React.useEffect(() => {
@@ -207,7 +182,6 @@ function ActiveEditCard({
     return () => document?.removeEventListener('focusin', blurOnContentFocus);
   }, [blurOnContentFocus]);
 
-  const onHeightChange = props.onHeightChange;
   React.useEffect(() => {
     if (element.current) {
       onHeightChange(element);
@@ -217,37 +191,31 @@ function ActiveEditCard({
   const trackShowCreate = useAnalyticsEvent('showCreate');
 
   React.useEffect(() => {
-    if (!props.data) {
+    if (!data) {
       trackShowCreate();
     }
-  }, [props.data, trackShowCreate]);
+  }, [data, trackShowCreate]);
 
   const showToast = useConfirmationToastContext();
   const intl = useIntl();
 
   const onColorChange = useOnColorChange({
-    highlight: props.highlight,
-    data: props.data,
-    locationFilterId: props.locationFilterId,
-    pageId: props.pageId,
-    onCreate: props.onCreate,
+    highlight,
+    data,
+    locationFilterId,
+    pageId,
+    onCreate,
   });
 
   const rawSaveAnnotation = useSaveAnnotation(
-    {
-      data: props.data,
-      pageId: props.pageId,
-      locationFilterId: props.locationFilterId,
-      highlight: props.highlight,
-      onCancel: props.onCancel,
-    },
+    { data, pageId, locationFilterId, highlight, onCancel },
     element,
     pendingAnnotation
   );
 
   const saveAnnotation = React.useCallback(
-    (data: HighlightData) => {
-      rawSaveAnnotation(data);
+    (toSave: HighlightData) => {
+      rawSaveAnnotation(toSave);
       showToast({
         message: intl.formatMessage({ id: 'i18n:highlighting:toast:save-success' }),
       });
@@ -255,69 +223,62 @@ function ActiveEditCard({
     [rawSaveAnnotation, showToast, intl]
   );
 
-  const removeHighlight = useOnRemove(
-    {
-      data: props.data,
-      onRemove: props.onRemove,
+  // Saving an emptied note asks for confirmation, since that deletes the note.
+  const onSave = React.useCallback(
+    (e: React.FormEvent) => {
+      const definedData = assertDefined(data, 'Can\'t save a note on a highlight that doesn\'t exist');
+
+      e.preventDefault();
+      setEditing(false);
+
+      if (pendingAnnotation === '' && definedData.annotation) {
+        setConfirmingDelete(true);
+      } else {
+        saveAnnotation(definedData);
+      }
     },
-    pendingAnnotation
+    [data, pendingAnnotation, saveAnnotation]
   );
+
+  const removeHighlight = useOnRemove({ data, onRemove }, pendingAnnotation);
 
   const ref = React.useRef<HTMLElement>(null);
   const annotationEditorRef = React.useRef<HTMLTextAreaElement>(null);
-
 
   // Trap Tab within an existing highlight's edit form so focus cycles its controls. A new
   // selection's create form instead hands its boundaries to the highlight Tab-routing (see
   // CardWrapper), which moves focus out to the content; the data-editing marker below tells that
   // router the trap is in control. editingAnnotation is the re-attach dep so the trap re-scans
   // focusables when Save/Cancel appear.
-  const isNewSelection = props.highlight.elements.length === 0;
   const trapActive = !isNewSelection;
   useTrapTabNavigation(ref, editingAnnotation, undefined, trapActive);
 
   return (
     <div ref={ref} data-editing={trapActive ? 'true' : undefined}>
       <ColorPicker
-        color={props.data?.color}
+        color={data?.color}
         onChange={onColorChange}
         onRemove={removeHighlight}
       />
 
       <AnnotationEditor
         textareaRef={annotationEditorRef}
-        highlight={props.highlight}
-        data={props.data}
+        highlight={highlight}
+        hasAnnotation={Boolean(data?.annotation)}
         pendingAnnotation={pendingAnnotation}
-        hasUnsavedHighlight={props.hasUnsavedHighlight}
-        shouldFocusCard={props.shouldFocusCard}
-        setEditing={setEditing}
-        setPendingAnnotation={setPendingAnnotation}
-        setAnnotationChangesPending={props.setAnnotationChangesPending}
+        shouldFocusCard={shouldFocusCard}
+        onChange={onAnnotationChange}
         onColorChange={onColorChange}
       />
 
-      {editingAnnotation && props.data && (
+      {editingAnnotation && data && (
         <ButtonGroup>
-          <SaveButton
-            data={props.data}
-            setEditing={setEditing}
-            pendingAnnotation={pendingAnnotation}
-            setConfirmingDelete={setConfirmingDelete}
-            saveAnnotation={saveAnnotation}
-          />
-          <CancelButton
-            isActive={props.isActive}
-            setEditing={setEditing}
-            resetAnnotation={resetAnnotation}
-            setAnnotationChangesPending={props.setAnnotationChangesPending}
-            onCancel={props.onCancel}
-            textareaRef={annotationEditorRef}
-          />
+          <SaveButton onClick={onSave} />
+          <CancelButton onClick={cancelEditing} />
         </ButtonGroup>
       )}
 
-      {confirmingDelete && props.data && (
+      {confirmingDelete && data && (
         <Confirmation
           data-testid='confirm-delete'
           data-analytics-region='highlighting-delete-note'
@@ -325,7 +286,7 @@ function ActiveEditCard({
           confirmMessage='i18n:highlighting:button:delete'
           onConfirm={() => {
             // use raw to avoid announcing "highlight saved" before "highlight deleted"
-            rawSaveAnnotation(props.data as HighlightData);
+            rawSaveAnnotation(data);
             showToast({
               message: intl.formatMessage({ id: 'i18n:highlighting:toast:note-delete' }),
             });

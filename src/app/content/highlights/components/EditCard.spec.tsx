@@ -61,6 +61,7 @@ describe('EditCard', () => {
   const renderAuthenticatedEditCard = (props: object) => {
     // Provide sensible defaults for all required EditCardProps
     const defaultProps: Omit<EditCardProps, 'highlight'> = {
+      view: 'editor',
       isActive: false,
       hasUnsavedHighlight: false,
       locationFilterId: 'test-location',
@@ -83,6 +84,7 @@ describe('EditCard', () => {
     jest.resetAllMocks();
     highlight.elements = [assertDocument().createElement('span')];
     editCardProps = {
+      view: 'editor',
       isActive: true,
       highlight: highlight as unknown as Highlight,
       onBlur: jest.fn(),
@@ -108,7 +110,7 @@ describe('EditCard', () => {
       } as any;
       const component = renderer.create(
         <TestContainer services={services} store={store}>
-          <EditCard {...editCardProps} data={data} isActive={true} shouldFocusCard={true} />
+          <EditCard {...editCardProps} view='login' data={data} isActive={true} shouldFocusCard={true} />
         </TestContainer>
       );
 
@@ -154,6 +156,7 @@ describe('EditCard', () => {
         ...editCardProps,
         highlight: newHighlight,
         data: highlightData,
+        view: 'createPrompt',
         isActive: true,
         shouldFocusCard: false,
       });
@@ -166,7 +169,7 @@ describe('EditCard', () => {
     it('matches snapshot without data', () => {
       const component = renderer.create(
         <TestContainer services={services} store={store}>
-          <EditCard {...editCardProps} isActive={true} />
+          <EditCard {...editCardProps} view='login' isActive={true} />
         </TestContainer>
       );
 
@@ -890,6 +893,7 @@ describe('EditCard', () => {
                 ...editCardProps,
                 hasUnsavedHighlight: false,
               }}
+              view='createPrompt'
               data={data}
               onHeightChange={onHeightChange}
               isActive={true}
@@ -986,56 +990,10 @@ describe('EditCard', () => {
       cleanup();
     });
 
-    it('does not track showCreate for authenticated user when card is not active', () => {
-      const onClickOutside = jest.spyOn(onClickOutsideModule, 'default');
-      onClickOutside.mockReturnValue(() => () => null);
-
-      const cleanup = setupAuthenticatedUser();
-
-      const spyAnalytics = jest.spyOn(services.analytics.showCreate, 'track');
-
-      renderer.create(
-        <TestContainer services={services} store={store}>
-          <EditCard
-            {...editCardProps}
-            isActive={false}
-            data={undefined}
-          />
-        </TestContainer>
-      );
-
-      // Wait for React.useEffect
-      renderer.act(() => undefined);
-
-      expect(spyAnalytics).not.toHaveBeenCalled();
-      cleanup();
-    });
-
-    it('does not track showLogin for unauthenticated user when card is not active', () => {
-      const onClickOutside = jest.spyOn(onClickOutsideModule, 'default');
-      onClickOutside.mockReturnValue(() => () => null);
-
-      const spyAnalytics = jest.spyOn(services.analytics.showLogin, 'track');
-
-      renderer.create(
-        <TestContainer services={services} store={store}>
-          <EditCard
-            {...editCardProps}
-            isActive={false}
-            data={undefined}
-          />
-        </TestContainer>
-      );
-
-      // Wait for React.useEffect
-      renderer.act(() => undefined);
-
-      expect(spyAnalytics).not.toHaveBeenCalled();
-    });
-
     it('hides the login box but keeps the selection when login is cancelled', () => {
       const component = renderEditCard({
         ...editCardProps,
+        view: 'login',
         isActive: true,
         shouldFocusCard: true,
       } as EditCardProps);

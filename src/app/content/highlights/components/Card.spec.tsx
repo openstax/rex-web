@@ -388,10 +388,12 @@ describe('Card', () => {
       const component = renderer.create(<TestContainer store={store}>
         <Card {...cardProps} />
       </TestContainer>, {createNodeMock});
-      store.dispatch(receiveHighlights({
-        highlights: [{ id: highlightData.id, annotation: 'adsf', color: style }] as HighlightData[],
-        pageId: '123',
-      }));
+      renderer.act(() => {
+        store.dispatch(receiveHighlights({
+          highlights: [{ id: highlightData.id, annotation: 'adsf', color: style }] as HighlightData[],
+          pageId: '123',
+        }));
+      });
 
       expect(component.root.findAllByType(DisplayNote).length).toBe(0);
       expect(component.root.findAllByType(EditCard).length).toBe(0);
@@ -632,7 +634,7 @@ describe('Card', () => {
     store.dispatch(receivePage({...page, references: []}));
     store.dispatch(receiveHighlights({
       highlights: [
-        { id: highlightData.id, annotation: 'asd' },
+        { id: highlightData.id, annotation: 'asd', color: highlightStyles[0].label },
       ] as HighlightData[],
       pageId: '123',
     }));
@@ -664,7 +666,7 @@ describe('Card', () => {
     store.dispatch(receivePage({...page, references: []}));
     store.dispatch(receiveHighlights({
       highlights: [
-        { id: highlightData.id, annotation: 'asd' },
+        { id: highlightData.id, annotation: 'asd', color: highlightStyles[0].label },
       ] as HighlightData[],
       pageId: '123',
     }));
@@ -695,7 +697,7 @@ describe('Card', () => {
     store.dispatch(receivePage({...page, references: []}));
     store.dispatch(receiveHighlights({
       highlights: [
-        { id: highlightData.id, annotation: 'asd' },
+        { id: highlightData.id, annotation: 'asd', color: highlightStyles[0].label },
       ] as HighlightData[],
       pageId: '123',
     }));
@@ -745,6 +747,7 @@ describe('Card', () => {
     });
 
     expect(spyScrollIntoView).toHaveBeenCalledWith(firstElement, [secondElement, cardElement]);
+    expect(spyScrollIntoView).toHaveBeenCalledTimes(1);
   });
 
   it('uses topOffset prop when provided', () => {
