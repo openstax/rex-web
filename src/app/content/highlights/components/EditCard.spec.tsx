@@ -363,14 +363,18 @@ describe('EditCard', () => {
         ...editCardProps,
         data,
         isActive: true,
-        hasUnsavedHighlight: true,
+        hasUnsavedHighlight: false,
       });
       const note = component.root.findByType(Note);
 
       renderer.act(() => {
+        note.props.onChange('');
+      });
+      renderer.act(() => {
         note.props.onChange('qwer');
       });
-      expect(editCardProps.setAnnotationChangesPending).toHaveBeenCalledWith(false);
+      expect(editCardProps.setAnnotationChangesPending).toHaveBeenNthCalledWith(1, true);
+      expect(editCardProps.setAnnotationChangesPending).toHaveBeenLastCalledWith(false);
       cleanup();
     });
   });
@@ -429,7 +433,6 @@ describe('EditCard', () => {
       const confirmation = findByTestId('confirm-delete');
       renderer.act(() => {
         confirmation.props.onConfirm();
-        confirmation.props.always();
       });
 
       expect(() => findByTestId('confirm-delete')).toThrow();
@@ -478,7 +481,6 @@ describe('EditCard', () => {
       const confirmation = findByTestId('confirm-delete');
       renderer.act(() => {
         confirmation.props.onCancel();
-        confirmation.props.always();
       });
 
       expect(() => findByTestId('confirm-delete')).toThrow();
@@ -799,10 +801,31 @@ describe('EditCard', () => {
       const confirmation = findByTestId('confirm-delete');
       renderer.act(() => {
         confirmation.props.onCancel();
-        confirmation.props.always();
       });
 
       expect(component.root.findAllByType('button').length).toBe(2);
+      cleanup();
+    });
+
+    it('pressing Escape in the delete confirmation closes it and goes back to editing', () => {
+      const { component, cleanup } = renderAuthenticatedEditCard({
+        ...editCardProps,
+        data: { ...highlightData, annotation: 'qwer' },
+        isActive: true,
+      });
+      const findByTestId = makeFindByTestId(component.root);
+      renderer.act(() => {
+        component.root.findByType(Note).props.onChange('');
+      });
+      renderer.act(() => {
+        findByTestId('save').props.onClick({ preventDefault: jest.fn() });
+      });
+      renderer.act(() => {
+        findByTestId('confirm-delete').props.onCancel();
+      });
+
+      expect(() => findByTestId('confirm-delete')).toThrow();
+      expect(component.root.findByType(Note).props.note).toBe('qwer');
       cleanup();
     });
 
