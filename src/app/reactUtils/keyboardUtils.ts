@@ -66,24 +66,27 @@ export const useOnKey = (
   React.useEffect(() => onKeyHandler(config, element, isEnabled, cb)(), [config, element, isEnabled, cb]);
 };
 
-// Requires the OnEsc component in the layout
-// When ESC is pressed, the last callback in this array is executed (LIFO)
+// Requires the OnEsc component in the layout.
+// Handlers are ordered by when they were enabled; Escape runs the last one.
 export const onEscCallbacks: Array<() => void> = [];
 
-export const useOnEsc = (isEnabled: boolean, callback: () => void) => React.useEffect(() => {
-  if (!isEnabled) {
-    return undefined;
-  }
+export const useOnEsc = (isEnabled: boolean, callback: () => void) => {
+  const callbackRef = React.useRef(callback);
+  callbackRef.current = callback;
 
-  onEscCallbacks.push(callback);
-
-  return () => {
-    const index = onEscCallbacks.lastIndexOf(callback);
-    if (index !== -1) {
-      onEscCallbacks.splice(index, 1);
+  React.useEffect(() => {
+    if (!isEnabled) {
+      return undefined;
     }
-  };
-}, [isEnabled, callback]);
+
+    const run = () => callbackRef.current();
+    onEscCallbacks.push(run);
+
+    return () => {
+      onEscCallbacks.splice(onEscCallbacks.lastIndexOf(run), 1);
+    };
+  }, [isEnabled]);
+};
 
 export type KeyCombinationOptions = Partial<Pick<
   KeyboardEvent, 'altKey' | 'ctrlKey' | 'key' | 'code' | 'metaKey' | 'shiftKey'
