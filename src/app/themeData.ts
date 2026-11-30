@@ -1,6 +1,6 @@
 /**
- * Pure theme data, with no imports so the theme.css generator does not pull in
- * styled-components. See PLAIN_CSS_MIGRATION_GUIDE.md, Pattern 2.5.
+ * Pure theme data, with no imports, so the theme.css generator can load it without side
+ * effects. See CSS_CONVENTIONS.md, "Global theme tokens".
  */
 
 export interface ColorSet {
