@@ -2,7 +2,6 @@
  * ContentLink CSS
  *
  * Styles for ContentLink component.
- * Migrated from styled-components decoratedLinkStyle (not linkStyle).
  * Links are not underlined by default, only on hover and focus.
  */
 

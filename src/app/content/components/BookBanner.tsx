@@ -183,8 +183,6 @@ interface BookBannerState {
 
 /**
  * BookBanner component - Displays book title and chapter information with scroll behavior
- *
- * Migrated from styled-components to plain CSS.
  */
 function BookBanner() {
   const [bookBannerState, setBookBannerState] = React.useState<BookBannerState>({

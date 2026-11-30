@@ -1,8 +1,5 @@
 /**
- * HighlightStyles Component Styles
- *
- * This file contains styles for components that have been migrated from
- * styled-components to plain CSS. Currently includes:
+ * Styles for the highlights help popup and the My Highlights wrapper:
  * - GridWrapper: Container for image grid in help popup
  * - MyHighlightsWrapper: Container for "My Highlights" section
  * - ImagesGrid: Flex container for image layout

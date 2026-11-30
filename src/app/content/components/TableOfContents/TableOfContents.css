@@ -1,5 +1,3 @@
-/* TableOfContents Styles - Migrated from styled-components */
-
 /* Summary title for expandable sections */
 .toc-summary-title,
 .toc-content-link {
@@ -75,7 +73,7 @@
 
 /* Expand/collapse icon visibility */
 
-/* Icons are wrapped in spans to allow CSS targeting independent of styled-components class names */
+/* Icons are wrapped in spans so CSS can target them without relying on the icon's own class names */
 .toc-tree-item[data-expanded] > div .toc-expand-icon {
   display: none;
 }

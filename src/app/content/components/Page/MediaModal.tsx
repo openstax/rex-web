@@ -25,8 +25,6 @@ interface MediaModalProps {
 
 /**
  * MediaModal component - Full-screen modal for displaying enlarged media
- *
- * Migrated from styled-components to plain CSS.
  */
 function MediaModal({ isOpen, onClose, children }: MediaModalProps) {
   const closeButtonRef = React.useRef<HTMLButtonElement>(null);

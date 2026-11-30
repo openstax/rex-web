@@ -1,10 +1,9 @@
 /* Study Guides Main Component Styling */
 
 /*
- * Note: This component styles nested components from SectionHighlights.tsx
- * (HighlightsChapterWrapper, HighlightSection, HighlightWrapper) which are
- * styled-components. We target them using descendant selectors based on
- * their structure and test-ids.
+ * Styles the nested components from SectionHighlights.tsx (HighlightsChapterWrapper,
+ * HighlightSection, HighlightWrapper) with descendant selectors based on their structure
+ * and test-ids.
  */
 
 .study-guides-wrapper {
