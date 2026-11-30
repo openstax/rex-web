@@ -13,7 +13,8 @@ import * as selectNavigation from './navigation/selectors';
 import { addToast } from './notifications/actions';
 import { AppServices, AppState, MiddlewareAPI, Store } from './types';
 import * as utils from './utils';
-import { ArchiveBookMissingError, assertDocument, UnauthenticatedError } from './utils';
+import { ArchiveBookMissingError, BookNotFoundError, UnauthenticatedError } from './errors/applicationErrors';
+import { assertDocument } from './utils';
 
 jest.mock('../helpers/Sentry');
 
@@ -115,7 +116,7 @@ describe('actionHook', () => {
   });
 
   it('handle error if it is instace of BookNotFoundError', async() => {
-    const hookSpy = jest.fn(async() => Promise.reject(new utils.BookNotFoundError('asd')));
+    const hookSpy = jest.fn(async() => Promise.reject(new BookNotFoundError('asd')));
     const mockReplace = jest.fn();
     Object.defineProperty(utils.assertWindow(), 'location', {
       value: { replace: mockReplace },
@@ -146,7 +147,7 @@ describe('actionHook', () => {
   });
 
   it('keeps the portal when handling BookNotFoundError in a portal', async() => {
-    const hookSpy = jest.fn(async() => Promise.reject(new utils.BookNotFoundError('asd')));
+    const hookSpy = jest.fn(async() => Promise.reject(new BookNotFoundError('asd')));
     Object.defineProperty(utils.assertWindow(), 'location', {
       value: { replace: jest.fn() },
     });
