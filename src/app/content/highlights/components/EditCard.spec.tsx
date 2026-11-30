@@ -19,6 +19,7 @@ import EditCard, { EditCardProps } from './EditCard';
 import Note from './Note';
 import * as onClickOutsideModule from './utils/onClickOutside';
 import { MAIN_CONTENT_ID } from '../../../context/constants';
+import { onEscCallbacks } from '../../../reactUtils';
 import { renderToDom } from '../../../../test/reactutils';
 import { ConfirmationToastProvider } from '../../components/ConfirmationToast';
 
@@ -60,6 +61,7 @@ describe('EditCard', () => {
   const renderAuthenticatedEditCard = (props: object) => {
     // Provide sensible defaults for all required EditCardProps
     const defaultProps: Omit<EditCardProps, 'highlight'> = {
+      view: 'editor',
       isActive: false,
       hasUnsavedHighlight: false,
       locationFilterId: 'test-location',
@@ -82,6 +84,7 @@ describe('EditCard', () => {
     jest.resetAllMocks();
     highlight.elements = [assertDocument().createElement('span')];
     editCardProps = {
+      view: 'editor',
       isActive: true,
       highlight: highlight as unknown as Highlight,
       onBlur: jest.fn(),
@@ -107,7 +110,7 @@ describe('EditCard', () => {
       } as any;
       const component = renderer.create(
         <TestContainer services={services} store={store}>
-          <EditCard {...editCardProps} data={data} isActive={true} shouldFocusCard={true} />
+          <EditCard {...editCardProps} view='login' data={data} isActive={true} shouldFocusCard={true} />
         </TestContainer>
       );
 
@@ -153,6 +156,7 @@ describe('EditCard', () => {
         ...editCardProps,
         highlight: newHighlight,
         data: highlightData,
+        view: 'createPrompt',
         isActive: true,
         shouldFocusCard: false,
       });
@@ -165,7 +169,7 @@ describe('EditCard', () => {
     it('matches snapshot without data', () => {
       const component = renderer.create(
         <TestContainer services={services} store={store}>
-          <EditCard {...editCardProps} isActive={true} />
+          <EditCard {...editCardProps} view='login' isActive={true} />
         </TestContainer>
       );
 
@@ -679,6 +683,171 @@ describe('EditCard', () => {
 
   });
 
+  describe('Leaving edit mode', () => {
+    const annotated = () => {
+      highlight.getStyle.mockReturnValue('red');
+      const { component, cleanup } = renderAuthenticatedEditCard({
+        ...editCardProps,
+        data: { ...highlightData, annotation: 'qwer' },
+        isActive: true,
+      });
+      // Flush mount effects so the hideCardEvent listener and the Esc callback are registered.
+      renderer.act(() => undefined);
+      const note = component.root.findByType(Note);
+      renderer.act(() => {
+        note.props.onChange('asdf');
+      });
+      return { component, note, cleanup };
+    };
+
+    const triggers: Array<[string, (component: renderer.ReactTestRenderer) => void]> = [
+      ['the Cancel button', (component) => renderer.act(() => {
+        makeFindByTestId(component.root)('cancel').props.onClick({ preventDefault: jest.fn() });
+      })],
+      ['Escape', () => renderer.act(() => {
+        onEscCallbacks[onEscCallbacks.length - 1]();
+      })],
+      ['hideCardEvent', () => renderer.act(() => {
+        assertDocument().dispatchEvent(new CustomEvent('hideCardEvent', { bubbles: true }));
+      })],
+    ];
+
+    beforeEach(() => {
+      onEscCallbacks.length = 0;
+    });
+
+    triggers.forEach(([name, trigger]) => {
+      it(`${name} discards the typed note, clears the unsaved flag and closes the form`, () => {
+        const { component, note, cleanup } = annotated();
+        expect(component.root.findAllByType('button').length).toBe(2);
+        expect(note.props.note).toBe('asdf');
+
+        trigger(component);
+
+        expect(note.props.note).toBe('qwer');
+        expect(editCardProps.setAnnotationChangesPending).toHaveBeenLastCalledWith(false);
+        expect(editCardProps.onCancel).toHaveBeenCalled();
+        expect(component.root.findAllByType('button').length).toBe(0);
+        expect(editCardProps.onBlur).not.toHaveBeenCalled();
+        cleanup();
+      });
+
+      it(`${name} announces hideCardEvent exactly once so the card wrapper can return focus`, () => {
+        const { component, note, cleanup } = annotated();
+        const textarea = assertDocument().createElement('textarea');
+        (note.props.textareaRef as any).current = textarea;
+        assertDocument().body.appendChild(textarea);
+        const announced = jest.fn();
+        assertDocument().addEventListener('hideCardEvent', announced);
+
+        trigger(component);
+
+        expect(announced).toHaveBeenCalledTimes(1);
+
+        assertDocument().removeEventListener('hideCardEvent', announced);
+        textarea.remove();
+        cleanup();
+      });
+    });
+
+    it('clears the unsaved flag when an earlier hideCardEvent listener removes the editor first', () => {
+      // CardWrapper listens first and its update can remove the editor before the editor's own
+      // listener has run, so a discarded draft must not stay counted as unsaved.
+      let component: renderer.ReactTestRenderer | undefined;
+      const removeEditor = () => renderer.act(() => component?.unmount());
+      assertDocument().addEventListener('hideCardEvent', removeEditor);
+
+      const rendered = renderAuthenticatedEditCard({
+        ...editCardProps,
+        data: { ...highlightData, annotation: undefined },
+        isActive: true,
+        shouldFocusCard: true,
+      });
+      component = rendered.component;
+      renderer.act(() => undefined);
+      renderer.act(() => {
+        rendered.component.root.findByType(Note).props.onChange('draft');
+      });
+      expect(editCardProps.setAnnotationChangesPending).toHaveBeenLastCalledWith(true);
+
+      // Not wrapped in act: a native event is not batched, so the first listener's update is applied
+      // before the next listener runs. React warns about updates outside act, which is expected here.
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      makeFindByTestId(rendered.component.root)('cancel').props.onClick({ preventDefault: jest.fn() });
+      consoleError.mockRestore();
+
+      expect(editCardProps.setAnnotationChangesPending).toHaveBeenLastCalledWith(false);
+      assertDocument().removeEventListener('hideCardEvent', removeEditor);
+      rendered.cleanup();
+    });
+
+    it('cancelling the delete confirmation goes back to editing the note', () => {
+      const { component, cleanup } = renderAuthenticatedEditCard({
+        ...editCardProps,
+        data: { ...highlightData, annotation: 'qwer' },
+        isActive: true,
+      });
+      const findByTestId = makeFindByTestId(component.root);
+      renderer.act(() => {
+        component.root.findByType(Note).props.onChange('');
+      });
+      renderer.act(() => {
+        findByTestId('save').props.onClick({ preventDefault: jest.fn() });
+      });
+      expect(component.root.findAllByType('button').length).toBe(0);
+
+      const confirmation = findByTestId('confirm-delete');
+      renderer.act(() => {
+        confirmation.props.onCancel();
+        confirmation.props.always();
+      });
+
+      expect(component.root.findAllByType('button').length).toBe(2);
+      cleanup();
+    });
+
+    it('saving an emptied note on a highlight that has no note saves without asking', () => {
+      const { component, cleanup } = renderAuthenticatedEditCard({
+        ...editCardProps,
+        data: { ...highlightData, annotation: undefined },
+        isActive: true,
+        shouldFocusCard: true,
+      });
+      const findByTestId = makeFindByTestId(component.root);
+      renderer.act(() => {
+        component.root.findByType(Note).props.onChange('');
+      });
+      renderer.act(() => {
+        findByTestId('save').props.onClick({ preventDefault: jest.fn() });
+      });
+
+      expect(() => findByTestId('confirm-delete')).toThrow();
+      expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+        payload: expect.objectContaining({ id: highlightData.id }),
+      }));
+      expect(editCardProps.onCancel).toHaveBeenCalled();
+      cleanup();
+    });
+
+    it('saving a note puts focus back on the highlight', () => {
+      const { component, cleanup } = renderAuthenticatedEditCard({
+        ...editCardProps,
+        data: highlightData,
+        isActive: true,
+        shouldFocusCard: true,
+      });
+      renderer.act(() => {
+        component.root.findByType(Note).props.onChange('asdf');
+      });
+      renderer.act(() => {
+        makeFindByTestId(component.root)('save').props.onClick({ preventDefault: jest.fn() });
+      });
+
+      expect(highlight.focus).toHaveBeenCalled();
+      cleanup();
+    });
+  });
+
   describe('Tab trapping', () => {
     const trapMarkers = (component: renderer.ReactTestRenderer) =>
       component.root.findAll((node) => node.props['data-editing'] === 'true');
@@ -755,6 +924,7 @@ describe('EditCard', () => {
                 ...editCardProps,
                 hasUnsavedHighlight: false,
               }}
+              view='createPrompt'
               data={data}
               onHeightChange={onHeightChange}
               isActive={true}
@@ -851,56 +1021,10 @@ describe('EditCard', () => {
       cleanup();
     });
 
-    it('does not track showCreate for authenticated user when card is not active', () => {
-      const onClickOutside = jest.spyOn(onClickOutsideModule, 'default');
-      onClickOutside.mockReturnValue(() => () => null);
-
-      const cleanup = setupAuthenticatedUser();
-
-      const spyAnalytics = jest.spyOn(services.analytics.showCreate, 'track');
-
-      renderer.create(
-        <TestContainer services={services} store={store}>
-          <EditCard
-            {...editCardProps}
-            isActive={false}
-            data={undefined}
-          />
-        </TestContainer>
-      );
-
-      // Wait for React.useEffect
-      renderer.act(() => undefined);
-
-      expect(spyAnalytics).not.toHaveBeenCalled();
-      cleanup();
-    });
-
-    it('does not track showLogin for unauthenticated user when card is not active', () => {
-      const onClickOutside = jest.spyOn(onClickOutsideModule, 'default');
-      onClickOutside.mockReturnValue(() => () => null);
-
-      const spyAnalytics = jest.spyOn(services.analytics.showLogin, 'track');
-
-      renderer.create(
-        <TestContainer services={services} store={store}>
-          <EditCard
-            {...editCardProps}
-            isActive={false}
-            data={undefined}
-          />
-        </TestContainer>
-      );
-
-      // Wait for React.useEffect
-      renderer.act(() => undefined);
-
-      expect(spyAnalytics).not.toHaveBeenCalled();
-    });
-
     it('hides the login box but keeps the selection when login is cancelled', () => {
       const component = renderEditCard({
         ...editCardProps,
+        view: 'login',
         isActive: true,
         shouldFocusCard: true,
       } as EditCardProps);
