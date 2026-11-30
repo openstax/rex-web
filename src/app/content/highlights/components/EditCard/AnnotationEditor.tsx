@@ -5,19 +5,14 @@ import React from 'react';
 import defer from 'lodash/fp/defer';
 import { useFocusElement } from '../../../../reactUtils';
 import { highlightStyles } from '../../../constants';
-import { setAnnotationChangesPending as setAnnotationChangesPendingAction } from '../../actions';
-import { HighlightData } from '../../types';
 import Note from '../Note';
 
 export interface AnnotationEditorProps {
   highlight: Highlight;
-  data?: HighlightData;
+  hasAnnotation: boolean;
   pendingAnnotation: string;
-  hasUnsavedHighlight: boolean;
   shouldFocusCard: boolean;
-  setEditing: React.Dispatch<React.SetStateAction<boolean>>;
-  setPendingAnnotation: (value: React.SetStateAction<string>) => void;
-  setAnnotationChangesPending: typeof setAnnotationChangesPendingAction;
+  onChange: (value: string) => void;
   onColorChange: (color: HighlightColorEnum, isDefault?: boolean) => void;
   textareaRef: React.RefObject<HTMLTextAreaElement>;
 }
@@ -28,45 +23,13 @@ export interface AnnotationEditorProps {
  */
 export function AnnotationEditor({
   highlight,
-  data,
+  hasAnnotation,
   pendingAnnotation,
-  hasUnsavedHighlight,
   shouldFocusCard,
-  setEditing,
-  setPendingAnnotation,
-  setAnnotationChangesPending,
+  onChange,
   onColorChange,
   textareaRef,
 }: AnnotationEditorProps) {
-
-  const updateUnsavedHighlightStatus = React.useCallback(
-    (newValue: string) => {
-      const currentValue = data?.annotation ?? '';
-
-      setPendingAnnotation(newValue);
-
-      if (currentValue !== newValue && !hasUnsavedHighlight) {
-        setAnnotationChangesPending(true);
-      }
-
-      if (currentValue === newValue && hasUnsavedHighlight) {
-        setAnnotationChangesPending(false);
-      }
-
-      setEditing(true);
-    },
-    [
-      data?.annotation,
-      hasUnsavedHighlight,
-      setAnnotationChangesPending,
-      setEditing,
-      setPendingAnnotation,
-    ]
-  );
-
-  /**
-   * For new highlights, assigns default color when textarea is focused.
-   */
   const initializeColor = React.useCallback(() => {
     if (!highlight.getStyle()) {
       textareaRef.current?.blur();
@@ -89,8 +52,8 @@ export function AnnotationEditor({
       textareaRef={textareaRef}
       note={pendingAnnotation}
       onFocus={initializeColor}
-      onChange={updateUnsavedHighlightStatus}
-      edit={Boolean(data?.annotation)}
+      onChange={onChange}
+      edit={hasAnnotation}
     />
   );
 }
