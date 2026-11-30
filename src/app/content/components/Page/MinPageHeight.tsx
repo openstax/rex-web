@@ -19,8 +19,6 @@ const minMobileContentSize =
 
 /**
  * MinPageHeight component - Ensures minimum page height accounting for header elements
- *
- * Migrated from styled-components to plain CSS.
  */
 export default React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   function MinPageHeight({ className, style, children, ...props }, ref) {

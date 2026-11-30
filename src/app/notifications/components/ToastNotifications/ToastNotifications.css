@@ -1,7 +1,3 @@
-/* Toast Notifications Styles
- * Migrated from styled-components to plain CSS (Phase 2.5)
- */
-
 .toasts-container {
   width: 100%;
   position: absolute;

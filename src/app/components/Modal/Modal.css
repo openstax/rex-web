@@ -1,8 +1,3 @@
-/**
- * Modal component styles
- * Migrated from styled-components to plain CSS
- */
-
 /* Modal wrapper - full screen fixed overlay */
 .modal-wrapper {
   position: fixed;

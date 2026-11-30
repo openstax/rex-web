@@ -1,5 +1,3 @@
-/* ShowStudyGuides.css - Plain CSS migration from styled-components */
-
 /* StudyGuidesBody: Extends PopupBody with study-guides-specific styling */
 .study-guides-body {
   /* Override PopupBody background for study guides */

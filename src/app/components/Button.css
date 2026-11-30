@@ -1,7 +1,3 @@
-/* Button Component Styles
- * Migrated from styled-components to plain CSS as part of Phase 2.1
- */
-
 /* Base button styles */
 .button {
   display: flex;
