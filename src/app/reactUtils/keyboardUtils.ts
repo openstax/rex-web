@@ -67,7 +67,8 @@ export const useOnKey = (
 };
 
 // Requires the OnEsc component in the layout.
-// Handlers are ordered by when they were enabled; Escape runs the last one.
+// Handlers are ordered by when they were enabled; Escape runs the last one and no other.
+// Enable a handler only while it has something to do, so that it does not block the ones below it.
 export const onEscCallbacks: Array<() => void> = [];
 
 export const useOnEsc = (isEnabled: boolean, callback: () => void) => {
