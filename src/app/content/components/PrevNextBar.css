@@ -1,10 +1,3 @@
-/**
- * PrevNextBar component styles
- *
- * Migrated from styled-components to plain CSS following patterns in
- * PLAIN_CSS_MIGRATION_LEARNINGS.md
- */
-
 .prev-next-bar-wrapper {
   /* Text regular style */
   color: var(--text-color, #424242);

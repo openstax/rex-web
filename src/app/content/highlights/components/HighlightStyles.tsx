@@ -1,14 +1,4 @@
 import React from 'react';
-// NOTE: This file has been fully migrated from styled-components to plain CSS.
-// All styling is now handled by HighlightStyles.css for:
-// - Wrapper components (2): GridWrapper, MyHighlightsWrapper
-// - Image components (4): FirstImage, SecondImage, ImageWrapper, ImagesGrid
-// - Sticky note components (5): StickyNoteBullet, BlueStickyNote, GreenStickyNote, StickyNoteUl, StickyNoteLi (plus base `.sticky-note` CSS class)
-// - Text wrapper components (4): GeneralText, GeneralTextWrapper, GeneralLeftText, GeneralCenterText
-// - Other components (2): MyHighlightsImage, StyledHiddenLiveRegion
-//
-// The file no longer imports styled-components. All styling is done via plain CSS classes
-// with className composition using the classnames package.
 import htmlMessage from '../../../components/htmlMessage';
 import { H3 } from '../../../components/Typography';
 import classNames from 'classnames';

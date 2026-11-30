@@ -23,8 +23,6 @@ export const getMobileSearchFailureTop = ({mobileToolbarOpen}: {mobileToolbarOpe
 
 /**
  * PageToasts component - Container for page-level toast notifications
- *
- * Migrated from styled-components to plain CSS.
  */
 function PageToasts({style, ...props}: React.HTMLAttributes<HTMLDivElement>) {
   const toasts = useSelector(groupedToastNotifications).page;

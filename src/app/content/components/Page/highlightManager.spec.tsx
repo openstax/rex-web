@@ -87,7 +87,7 @@ describe('highlightManager', () => {
     const component = renderer.create(<Provider store={store}>
       <CardList/>
     </Provider>);
-    // findByType method does not work with memo components (ex. styled components)
+    // findByType does not work with memo components
     // https://github.com/facebook/react/issues/17301
     expect(() => component.root.findByType(CardWrapper.type)).not.toThrow();
   });
@@ -98,7 +98,7 @@ describe('highlightManager', () => {
     const component = renderer.create(<Provider store={store}>
       <CardList/>
     </Provider>);
-    // findByType method does not work with memo components (ex. styled components)
+    // findByType does not work with memo components
     // https://github.com/facebook/react/issues/17301
     expect(() => component.root.findByType(CardWrapper.type)).not.toThrow();
   });
