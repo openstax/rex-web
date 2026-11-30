@@ -1,10 +1,9 @@
 /**
  * Typography Module Entry Point
  *
- * This module exports plain CSS components (H1-H6) with no styled-components dependencies.
+ * This module exports the heading components (H1-H6).
  */
 
-// Export plain CSS components (no styled-components dependencies)
 export * from './Headings';
 
 export const textRegularLineHeight = 2.5;

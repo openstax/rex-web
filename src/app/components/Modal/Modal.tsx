@@ -1,7 +1,4 @@
-/**
- * Modal component wrappers using plain CSS
- * Migrated from styled-components to plain/global CSS
- */
+/** Modal component wrappers. */
 
 import React from 'react';
 import classNames from 'classnames';
