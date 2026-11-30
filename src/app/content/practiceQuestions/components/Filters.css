@@ -1,4 +1,4 @@
-/* Increased specificity to override styled-components padding */
+/* Doubled class so this wins over the padding in `.chapter-filter` regardless of CSS load order */
 .practice-questions-chapter-filters.practice-questions-chapter-filters {
   padding: 0;
 }

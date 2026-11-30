@@ -124,8 +124,7 @@ export const ConnectedContentLink = connect(
   })
 )(ContentLink);
 
-// Re-export ConnectedContentLink as StyledContentLink for backward compatibility
-// The component now uses plain CSS instead of styled-components
+// Kept for existing imports of the old name.
 export const StyledContentLink = ConnectedContentLink;
 
 export default React.forwardRef<

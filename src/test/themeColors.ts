@@ -78,7 +78,7 @@ export interface ColorViolations {
 
 /**
  * How a color occurrence is identified in the baseline (see
- * PLAIN_CSS_MIGRATION_GUIDE.md, Pattern 2.5). Not a line number, which would churn the
+ * CSS_CONVENTIONS.md, "What the theme spec enforces"). Not a line number, which would churn the
  * baseline whenever an unrelated rule is inserted above one.
  */
 const occurrence = (file: string, found: StylesheetColor) =>

@@ -7,8 +7,6 @@ import './PageNotFound.css';
 
 /**
  * PageNotFound component - Displays 404 error page
- *
- * Migrated from styled-components to plain CSS.
  */
 function PageNotFound() {
   return (

@@ -20,11 +20,7 @@
   z-index: calc(var(--nudge-overlay-z-index, 130) + 1); /* theme.zIndex.nudgeOverlay + 1 */
   outline: none;
 
-  /* NOTE: the styled-components version had `width: ${contentWidth}` where
-   * contentWidth is the unitless number 69. That renders as `width: 69`, which
-   * is invalid CSS and was dropped by every browser, so no desktop width was
-   * ever applied. Reproducing that here by omitting the declaration rather than
-   * silently "fixing" it to 69rem, which would be a visual change. See the PR. */
+  /* No desktop width on purpose: none has ever applied, and setting one would change the layout. */
 }
 
 /* theme.breakpoints.mobileMedium */

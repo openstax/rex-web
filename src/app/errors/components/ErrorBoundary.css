@@ -1,7 +1,3 @@
-/* ErrorBoundary Styles
- * Migrated from styled-components to plain CSS (Phase 2.5)
- */
-
 .error-wrapper {
   flex: 1;
   margin: 3rem auto;
