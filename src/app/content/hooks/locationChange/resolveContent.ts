@@ -8,15 +8,10 @@ import { hasOSWebData } from '../../guards';
 import { content } from '../../routes';
 import * as select from '../../selectors';
 import { ArchiveLoadOptions, ArchivePage, Book, PageReferenceError, PageReferenceMap } from '../../types';
-import {
-  formatBookData,
-  getContentPageReferences,
-  getIdFromPageParam,
-  getPageIdFromUrlParam,
-} from '../../utils';
+import { formatBookData, getContentPageReferences, getIdFromPageParam } from '../../utils';
 import { archiveTreeContainsNode } from '../../utils/archiveTreeUtils';
 import { processBrowserRedirect } from '../../utils/processBrowserRedirect';
-import { getUrlParamForPageId, getUrlParamsForBook } from '../../utils/urlUtils';
+import { getPageIdFromUrlParam, getUrlParamForPageId, getUrlParamsForBook } from '../../utils/urlUtils';
 
 export default async(
   services: AppServices & MiddlewareAPI,

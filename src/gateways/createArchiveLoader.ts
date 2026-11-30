@@ -6,7 +6,7 @@ import {
   ArchivePage,
   VersionedArchiveBookWithConfig,
 } from '../app/content/types';
-import { stripIdVersion } from '../app/content/utils';
+import { stripIdVersion } from '../app/content/utils/idUtils';
 import { fromRelativeUrl } from '../app/content/utils/urlUtils';
 import { ifUndefined } from '../app/fpUtils';
 import { ArchiveBookMissingError, BookNotFoundError } from '../app/errors/applicationErrors';
