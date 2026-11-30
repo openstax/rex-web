@@ -4,10 +4,11 @@ import { HTMLElement } from '@openstax/types/lib.dom';
 import flow from 'lodash/fp/flow';
 import React from 'react';
 import { connect, useSelector } from 'react-redux';
+import * as selectAuth from '../../../auth/selectors';
 import { useServices } from '../../../context/Services';
 import { useFocusIn } from '../../../reactUtils';
 import { AppState, Dispatch } from '../../../types';
-import { assertDocument } from '../../../utils';
+import { assertDefined, assertDocument } from '../../../utils';
 import { highlightStyles } from '../../constants';
 import * as selectHighlights from '../../highlights/selectors';
 import * as selectSearch from '../../search/selectors';
@@ -24,6 +25,7 @@ import {
 import { HighlightData } from '../types';
 import { getHighlightLocationFilterForPage } from '../utils';
 import { getHighlightBottomOffset, getHighlightTopOffset, getPreferEnd } from './cardUtils';
+import { chooseCardView, EditCardView } from './cardView';
 import { OVERLAP_CARD_TOP_OFFSET } from './cardStyles';
 import DisplayNote from './DisplayNote';
 import EditCard from './EditCard';
@@ -63,6 +65,29 @@ type CardPropsWithBookAndPage = Omit<CardProps, 'book' | 'page'> & {
   book: Exclude<CardProps['book'], undefined>;
   page: Exclude<CardProps['page'], undefined>;
 };
+
+// Upkeep that applies to every highlight, including one with no card on screen, so PreCard runs it.
+function useNoteUpkeep(props: CardProps) {
+  const annotation = props.data && props.data.annotation;
+  const { isActive, highlight, onHeightChange } = props;
+
+  React.useEffect(() => {
+    const action = annotation ? 'add' : 'remove';
+
+    highlight.elements.forEach(el =>
+      (el as HTMLElement).classList[action]('has-note')
+    );
+  }, [highlight.elements, annotation]);
+
+  React.useEffect(() => {
+    if (!annotation && !isActive) {
+      onHeightChange({ current: null });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [annotation, isActive]); // onHeightChange
+
+  return annotation;
+}
 
 function useComputedProps(props: CardProps) {
   const annotation = props.data && props.data.annotation;
@@ -124,21 +149,6 @@ function useComputedProps(props: CardProps) {
       scrollHighlightIntoView(highlight, element);
     }
   }, [element, lastActive, highlight]);
-
-  React.useEffect(() => {
-    const action = annotation ? 'add' : 'remove';
-
-    highlight.elements.forEach(el =>
-      (el as HTMLElement).classList[action]('has-note')
-    );
-  }, [highlight.elements, annotation]);
-
-  React.useEffect(() => {
-    if (!annotation && !isActive) {
-      onHeightChange({ current: null });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [annotation, isActive]); // onHeightChange
 
   return React.useMemo(
     () => ({
@@ -222,6 +232,7 @@ function NoteOrCard({
     () => focusEditor ? { ...commonProps, shouldFocusCard: true } : commonProps,
     [commonProps, focusEditor]
   );
+  const authenticated = Boolean(useSelector(selectAuth.user));
   const showToast = useConfirmationToastContext();
   const intl = useIntl();
   const onRemove = React.useCallback(() => {
@@ -239,6 +250,15 @@ function NoteOrCard({
   const style = highlightStyles.find(
     search => props.data && search.label === props.data.color
   );
+
+  const view = chooseCardView({
+    isActive: props.isActive,
+    hasNote: Boolean(annotation),
+    hasStyle: Boolean(style),
+    editing,
+    authenticated,
+    shouldFocusCard: editCardCommonProps.shouldFocusCard,
+  });
 
   // Calculate dynamic CSS custom properties for positioning
   // Always provide a fallback to ensure cards are positioned correctly
@@ -283,35 +303,41 @@ function NoteOrCard({
     style: cardStyle,
   };
 
+  if (view === 'none') {
+    return null;
+  }
+
+  if (view === 'note') {
+    return (
+      <DisplayNote
+        {...commonProps}
+        {...cardElementProps}
+        onRemove={onRemove}
+        onClose={props.onClose}
+        highlightStyle={assertDefined(style, 'the note view needs a known highlight style')}
+        note={assertDefined(annotation, 'the note view needs a note')}
+        focus={props.focus}
+        onEdit={startEditing}
+      />
+    );
+  }
+
   return (
-    <>
-      {!editing && style && annotation ? (
-        <DisplayNote
-          {...commonProps}
-          {...cardElementProps}
-          onRemove={onRemove}
-          onClose={props.onClose}
-          highlightStyle={style}
-          note={annotation}
-          focus={props.focus}
-          onEdit={startEditing}
-        />
-      ) : (
-        <EditCardWithOnCreate
-          cardProps={props}
-          commonProps={editCardCommonProps}
-          cardElementProps={cardElementProps}
-          locationFilterId={locationFilterId}
-          hasUnsavedHighlight={hasUnsavedHighlight}
-          setEditing={setEditing}
-          onRemove={onRemove}
-        />
-      )}
-    </>
+    <EditCardWithOnCreate
+      view={view}
+      cardProps={props}
+      commonProps={editCardCommonProps}
+      cardElementProps={cardElementProps}
+      locationFilterId={locationFilterId}
+      hasUnsavedHighlight={hasUnsavedHighlight}
+      setEditing={setEditing}
+      onRemove={onRemove}
+    />
   );
 }
 
 type EditCardProps = {
+  view: EditCardView;
   commonProps: CommonProps;
   cardProps: CardPropsWithBookAndPage;
   cardElementProps: object;
@@ -320,6 +346,7 @@ type EditCardProps = {
 } & Pick<ComputedProps, 'hasUnsavedHighlight' | 'setEditing'>;
 
 function EditCardWithOnCreate({
+  view,
   commonProps,
   cardProps,
   cardElementProps,
@@ -355,6 +382,7 @@ function EditCardWithOnCreate({
 
   return (
     <EditCard
+      view={view}
       {...commonProps}
       {...cardElementProps}
       locationFilterId={locationFilterId}
@@ -371,10 +399,10 @@ function EditCardWithOnCreate({
 
 // Styling is expensive and most Cards don't need to render
 function PreCard(props: CardProps) {
-  const computedProps = useComputedProps(props);
+  const annotation = useNoteUpkeep(props);
   const preferEnd = getPreferEnd();
 
-  if (!computedProps.annotation && (!props.isActive)) {
+  if (!annotation && !props.isActive) {
     return null;
   }
   return (
