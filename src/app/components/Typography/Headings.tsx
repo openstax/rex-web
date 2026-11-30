@@ -2,7 +2,6 @@
  * Plain CSS Heading Components
  *
  * These components use plain CSS for styling with CSS variables bound from theme.ts.
- * No styled-components dependencies.
  */
 
 import React from 'react';
