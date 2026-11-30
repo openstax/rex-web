@@ -1,4 +1,4 @@
-/* Increased specificity to override styled-components (PopupBody) */
+/* Doubled class so this wins over `.popup-body` regardless of CSS load order */
 .show-practice-questions-body.show-practice-questions-body {
   display: flex;
   flex-direction: column;

@@ -16,7 +16,7 @@ const baselinePath = path.join(__dirname, 'theme.baseline.json');
 
 const relative = (file: string) => path.relative(srcDir, file);
 
-/** The locked color violations. See PLAIN_CSS_MIGRATION_GUIDE.md, Pattern 2.5. */
+/** The locked color violations. See CSS_CONVENTIONS.md, "What the theme spec enforces". */
 const baseline = (): {duplicates: string[], unknown: string[]} =>
   JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
 

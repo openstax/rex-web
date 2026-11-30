@@ -6,8 +6,6 @@ import './RedoPadding.css';
 
 /**
  * RedoPadding component - Applies wrapper padding and flex layout for content pages
- *
- * Migrated from styled-components to plain CSS.
  */
 export default React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   function RedoPadding({ className, style, children, ...props }, ref) {

@@ -1,6 +1,6 @@
 /**
  * Rewrites src/app/theme.baseline.json from the current stylesheets. See
- * PLAIN_CSS_MIGRATION_GUIDE.md, Pattern 2.5.
+ * CSS_CONVENTIONS.md, "What the theme spec enforces".
  *
  * Merging main can legitimately raise the counts, until this check is on main. If an
  * added entry is in a file your branch touched, it wants a token, not a baseline line.

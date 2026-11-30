@@ -21,8 +21,7 @@ interface PageContentProps extends React.HTMLAttributes<HTMLDivElement> {
 /**
  * PageContent component - Main content container for book pages
  *
- * Migrated from styled-components to plain CSS.
- * Highlight color styles are now defined in PageContent.css using CSS variables.
+ * Highlight color styles are defined in PageContent.css using CSS variables.
  */
 const PageContent = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PageContentProps>>(
   ({ book, className, dangerouslySetInnerHTML, textSize, style, children, ...props }, ref) => {

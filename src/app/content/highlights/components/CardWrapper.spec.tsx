@@ -2337,7 +2337,7 @@ describe('CardWrapper', () => {
       </Provider>);
 
       const wrapper = component.root.findByProps({ className: 'highlight-card-wrapper' });
-      // When tocOpen is null, we treat it as true (ToC open) to preserve old styled-components behavior
+      // When tocOpen is null, it is treated as true (ToC open)
       expect(wrapper.props['data-toc-open']).toBe(true);
     });
 
