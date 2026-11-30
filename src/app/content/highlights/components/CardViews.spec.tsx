@@ -16,6 +16,7 @@ import { ConfirmationToastProvider } from '../../components/ConfirmationToast';
 import { receiveBook, receivePage } from '../../actions';
 import { highlightStyles } from '../../constants';
 import { formatBookData } from '../../utils';
+import { assertDocument } from '../../../utils';
 import { focusHighlight, receiveHighlights } from '../actions';
 import { HighlightData } from '../types';
 import Card from './Card';
@@ -44,8 +45,8 @@ describe('Card views', () => {
   let container: HTMLElement;
 
   beforeEach(() => {
-    container = document!.createElement('div');
-    document!.body.appendChild(container);
+    container = assertDocument().createElement('div');
+    assertDocument().body.appendChild(container);
   });
 
   afterEach(() => {
@@ -68,7 +69,7 @@ describe('Card views', () => {
   }) => {
     const store = createTestStore();
     const highlight = createMockHighlight('asdf');
-    highlight.elements = isNewSelection ? [] : [document!.createElement('span')];
+    highlight.elements = isNewSelection ? [] : [assertDocument().createElement('span')];
     // A real highlight reports the colour it was given, which stops the note's focus handler from re-running.
     highlight.getStyle.mockReturnValue(data?.color as string);
     highlight.setStyle.mockImplementation((color: string) => highlight.getStyle.mockReturnValue(color));
