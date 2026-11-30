@@ -306,6 +306,8 @@ function ActiveEditCard({
           onCancel={() => {
             setMode('editing');
             resetAnnotation();
+            // The confirmation had focus; without this it falls to <body> when it unmounts.
+            annotationEditorRef.current?.focus();
           }}
         />
       )}

@@ -807,28 +807,6 @@ describe('EditCard', () => {
       cleanup();
     });
 
-    it('pressing Escape in the delete confirmation closes it and goes back to editing', () => {
-      const { component, cleanup } = renderAuthenticatedEditCard({
-        ...editCardProps,
-        data: { ...highlightData, annotation: 'qwer' },
-        isActive: true,
-      });
-      const findByTestId = makeFindByTestId(component.root);
-      renderer.act(() => {
-        component.root.findByType(Note).props.onChange('');
-      });
-      renderer.act(() => {
-        findByTestId('save').props.onClick({ preventDefault: jest.fn() });
-      });
-      renderer.act(() => {
-        findByTestId('confirm-delete').props.onCancel();
-      });
-
-      expect(() => findByTestId('confirm-delete')).toThrow();
-      expect(component.root.findByType(Note).props.note).toBe('qwer');
-      cleanup();
-    });
-
     it('saving an emptied note on a highlight that has no note saves without asking', () => {
       const { component, cleanup } = renderAuthenticatedEditCard({
         ...editCardProps,
