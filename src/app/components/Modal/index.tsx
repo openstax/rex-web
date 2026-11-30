@@ -10,16 +10,16 @@ interface PropTypes {
   closeButtonRef?: React.Ref<HTMLButtonElement>;
 }
 
-const Modal = ({
+const Modal = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PropTypes>>(function Modal({
   className,
   heading,
   onModalClose,
   closeButtonRef,
   children,
-}: React.PropsWithChildren<PropTypes>) => {
+}, ref) {
   const intl = useIntl();
   return (
-    <Styled.ModalWrapper className={className}>
+    <Styled.ModalWrapper ref={ref} className={className}>
       <Styled.CardWrapper>
         <Styled.Card>
           <Styled.Header>
@@ -44,6 +44,6 @@ const Modal = ({
       <Styled.Mask />
     </Styled.ModalWrapper>
   );
-};
+});
 
 export default Modal;
