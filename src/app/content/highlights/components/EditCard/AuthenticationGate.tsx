@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import * as selectAuth from '../../../../auth/selectors';
 import { useAnalyticsEvent } from '../../../../../helpers/analytics';
 import { clearFocusedHighlight } from '../../actions';
+import { EditCardView } from '../cardView';
 import Confirmation from '../Confirmation';
 import { HTMLElement } from '@openstax/types/lib.dom';
 import './AuthenticationGate.css';
@@ -12,8 +13,7 @@ interface LoginOrEditProps {
   children: React.ReactNode;
   className: string;
   isNewSelection: boolean;
-  shouldFocusCard: boolean;
-  hasAnnotation: boolean;
+  view: EditCardView;
   onBlur: typeof clearFocusedHighlight;
   fref: React.ForwardedRef<HTMLElement>;
   elementRef: React.RefObject<HTMLElement>;
@@ -30,8 +30,7 @@ export function LoginOrEdit({
   children,
   className,
   isNewSelection,
-  shouldFocusCard,
-  hasAnnotation,
+  view,
   onBlur,
   fref,
   elementRef,
@@ -39,7 +38,6 @@ export function LoginOrEdit({
   style,
   ...restProps
 }: LoginOrEditProps) {
-  const authenticated = !!useSelector(selectAuth.user);
   const { formatMessage } = useIntl();
 
   // Preserve the live text selection on mouse interaction: the default mousedown
@@ -67,9 +65,11 @@ export function LoginOrEdit({
       style={style}
       {...restProps}
     >
-      {authenticated ? (
+      {view === 'login' ? (
+        <LoginConfirmation onBlur={onBlur} />
+      ) : (
         <div className="hidden-on-mobile">
-          {shouldFocusCard || hasAnnotation ? (
+          {view === 'editor' ? (
             <form
               ref={elementRef}
               data-analytics-region='edit-note'
@@ -94,8 +94,6 @@ export function LoginOrEdit({
             </button>
           )}
         </div>
-      ) : (
-        <LoginConfirmation onBlur={onBlur} />
       )}
     </div>
   );

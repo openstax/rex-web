@@ -65,6 +65,7 @@ exports[`Card matches snapshot when focused without note 1`] = `
       "--highlight-color": "#fed200",
     }
   }
+  view="login"
 />
 `;
 
@@ -118,6 +119,7 @@ exports[`Card matches snapshot when passed data without note 1`] = `
       "--card-top-offset": "0px",
     }
   }
+  view="login"
 />
 `;
 
@@ -187,6 +189,7 @@ exports[`Card matches snapshot without data and preferEnd 1`] = `
       "--card-top-offset": "200px",
     }
   }
+  view="login"
 />
 `;
 
@@ -256,5 +259,6 @@ exports[`Card matches snapshot without data and preferEnd as false 1`] = `
       "--card-top-offset": "200px",
     }
   }
+  view="login"
 />
 `;
