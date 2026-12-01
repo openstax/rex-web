@@ -15,10 +15,10 @@ import {
 } from '../highlights/selectors';
 import * as select from '../selectors';
 import { Book, Params, SystemQueryParams } from '../types';
-import { getBookPageUrlAndParams, stripIdVersion, toRelativeUrl } from '../utils';
+import { stripIdVersion } from '../utils/idUtils';
 import { isClickWithModifierKeys } from '../utils/domUtils';
 import { createNavigationMatch } from '../utils/navigationUtils';
-import { getCurrentPortalParams } from '../utils/urlUtils';
+import { getBookPageUrlAndParams, getCurrentPortalParams, toRelativeUrl } from '../utils/urlUtils';
 import './ContentLink.css';
 
 interface Props {

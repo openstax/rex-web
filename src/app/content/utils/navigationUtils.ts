@@ -1,7 +1,7 @@
 import { AnyMatch } from '../../navigation/types';
 import { content } from '../routes';
 import { Book, Page, Params } from '../types';
-import { getBookPageUrlAndParams } from '../utils';
+import { getBookPageUrlAndParams } from './urlUtils';
 
 export const createNavigationMatch = (page: Pick<Page, 'id' | 'title'>, book: Book, params?: Params): AnyMatch => {
   return {

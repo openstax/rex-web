@@ -30,7 +30,7 @@ import { initializeMathJaxMenuPositioning } from './helpers/mathjaxMenuPosition'
 import pollUpdates from './helpers/pollUpdates';
 import Sentry from './helpers/Sentry';
 import './index.css';
-import * as serviceWorker from './serviceWorker';
+import * as serviceWorkerRegistration from './serviceWorkerRegistration';
 import { getLaunchToken, pullCredentials } from './app/auth/credentials';
 
 const window = assertWindow('Browser entrypoint must be used in the browser');
@@ -291,8 +291,7 @@ getConsentState({
 
 });
 
-// Learn more about service workers: http://bit.ly/CRA-PWA
-serviceWorker.register()
+serviceWorkerRegistration.register()
   .then((registration) => {
     if (!window.navigator.serviceWorker.controller) {
       return;

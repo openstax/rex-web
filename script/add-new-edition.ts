@@ -2,7 +2,8 @@ import fs from 'fs';
 import fetch from 'node-fetch';
 import path from 'path';
 import argv from 'yargs';
-import { makeUnifiedBookLoader, stripIdVersion } from '../src/app/content/utils';
+import { makeUnifiedBookLoader } from '../src/app/content/utils';
+import { stripIdVersion } from '../src/app/content/utils/idUtils';
 import {
   archiveTreeSectionIsPage,
   disableArchiveTreeCaching,
