@@ -1,6 +1,7 @@
 import pytest
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
+from playwright.async_api import expect
 
 
 @pytest.mark.asyncio
@@ -18,7 +19,6 @@ async def test_highlight_editbox_opens_on_one_click(
     home = HomeRex(chrome_page)
 
     # THEN: Book page opens, highlight infobox and edit box appears
-
     await chrome_page.keyboard.press("Escape")
 
     await home.double_click_text()
@@ -27,9 +27,10 @@ async def test_highlight_editbox_opens_on_one_click(
 
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
-    assert await home.highlight_box_colors_are_visible()
+    await expect(home.highlight_box_colors).to_be_visible()
+
     assert await home.highlight_box_trash_icon_is_visible()
 
     await home.click_highlight_box_trash_icon()
@@ -57,7 +58,6 @@ async def test_highlight_editbox_remains_open_when_clicked_inside(
     home = HomeRex(chrome_page)
 
     # THEN: Book page opens, highlight infobox and edit box appears
-
     await chrome_page.keyboard.press("Escape")
 
     await home.double_click_text()
@@ -66,13 +66,12 @@ async def test_highlight_editbox_remains_open_when_clicked_inside(
 
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     # THEN: Highlight edit box remains open when note field is clicked
-
     await home.click_highlight_box_note_field()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     await home.click_highlights_option()
 
@@ -84,7 +83,6 @@ async def test_highlight_editbox_remains_open_when_clicked_inside(
     )
 
     # THEN: Delete the created highlight
-
     await chrome_page.keyboard.press("Escape")
 
     await home.click_highlights_option_page_menu()

@@ -1,6 +1,7 @@
 import pytest
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
+from playwright.async_api import expect
 
 
 @pytest.mark.asyncio
@@ -17,20 +18,21 @@ async def test_small_highlight_box_delete_note(
     await chrome_page.goto(f"{base_url}/books/{book_slug}/pages/{page_slug}")
     home = HomeRex(chrome_page)
 
-    # THEN: Book page opens, highlight box appears, note is saved, then deleted and box disappears
+    # THEN: Book page opens, highlight box appears, note is saved,
+    # then deleted and box disappears
     await chrome_page.keyboard.press("Escape")
 
     await home.double_click_text()
 
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     await home.fill_highlight_box_note_field("autotest highlight")
 
     await home.click_highlight_box_save_button()
 
-    assert await home.yellow_highlighted_text_is_visible()
+    await expect(home.yellow_highlighted_text.first).to_be_visible()
 
     await home.click_small_highlight_box_dropdown()
 
@@ -38,6 +40,6 @@ async def test_small_highlight_box_delete_note(
 
     await home.click_delete_highlight_button()
 
-    assert not await home.yellow_highlighted_text_is_visible()
+    await expect(home.yellow_highlighted_text.first).not_to_be_visible()
 
     assert not await home.small_highlighted_note_box_is_visible()

@@ -236,29 +236,25 @@ class HomeRex:
     def highlight_infobox(self):
         return self.page.get_by_label("Edit highlighted note")
 
-    @pytest.mark.asyncio
-    async def highlight_box_is_visible(self):
-        return await self.page.get_by_label("Edit highlighted note").is_visible()
+    @property
+    def highlight_box(self):
+        # This element has 2 selector states, Add a note and Edit note,
+        # so let's use a generic one
+        return self.highlight_infobox.get_by_role(
+            "textbox", name=re.compile(r"^(Add a note|Edit note)$")
+        )
 
     @pytest.mark.asyncio
     async def click_highlight_box_note_field(self):
-        # This element has 2 selector states, Add a note and Edit note,
-        # so let's use a generic one
-        await self.highlight_infobox.get_by_label(
-            re.compile(r"^(Add a note|Edit note)$")
-        ).click()
+        await self.highlight_box.click()
 
     @pytest.mark.asyncio
     async def fill_highlight_box_note_field(self, value):
-        await self.highlight_infobox.get_by_label(
-            re.compile(r"^(Add a note|Edit note)$")
-        ).fill(value)
+        await self.highlight_box.fill(value)
 
-    @pytest.mark.asyncio
-    async def highlight_box_colors_are_visible(self):
-        return await self.highlight_infobox.get_by_test_id(
-            "highlight-colors-picker"
-        ).is_visible()
+    @property
+    def highlight_box_colors(self):
+        return self.highlight_infobox.get_by_test_id("highlight-colors-picker")
 
     @pytest.mark.asyncio
     async def click_highlight_box_purple_color(self):
@@ -304,9 +300,14 @@ class HomeRex:
     async def click_small_highlight_box_edit_button(self):
         await self.page.get_by_test_id("card").get_by_text("Edit").click()
 
-    @pytest.mark.asyncio
-    async def yellow_highlighted_text_is_visible(self):
-        return await self.page.locator("mark > span:nth-child(1)").all()
+    @property
+    def yellow_highlighted_text(self):
+        # Highlighted text has 2 states (selected, not selected), making it universal
+        return self.page.locator("mark").filter(
+            has=self.page.get_by_role(
+                "note", name=re.compile(r"^Start (selected )?yellow highlight$")
+            )
+        )
 
     @pytest.mark.asyncio
     async def click_highlight_box_save_button(self):

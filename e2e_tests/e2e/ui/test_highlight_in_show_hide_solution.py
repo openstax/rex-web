@@ -1,6 +1,7 @@
 import pytest
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
+from playwright.async_api import expect
 
 
 @pytest.mark.asyncio
@@ -35,12 +36,12 @@ async def test_highlight_not_saved_in_show_hide_solution(
 
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     # THEN: Solution dialog closes
     await home.click_show_hide_solution_link()
 
-    assert not await home.highlight_box_is_visible()
+    await expect(home.highlight_box).not_to_be_visible()
 
     # THEN: Solution dialog opens
     await home.click_show_hide_solution_link()
@@ -52,7 +53,7 @@ async def test_highlight_not_saved_in_show_hide_solution(
 
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     await home.fill_highlight_box_note_field("autotest highlight")
 
@@ -101,7 +102,7 @@ async def test_highlight_saved_in_show_hide_solution(
 
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     await home.fill_highlight_box_note_field("autotest highlight")
 

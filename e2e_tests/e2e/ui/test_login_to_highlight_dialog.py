@@ -1,6 +1,7 @@
 import pytest
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
+from playwright.async_api import expect
 
 
 @pytest.mark.asyncio
@@ -56,10 +57,9 @@ async def test_login_to_highlight_dialog(
 
     await chrome_page_unlogged.keyboard.press("Enter")
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     # THEN: Delete existing highlight
-
     await home.click_highlights_option()
     await home.click_highlights_option_page_menu()
 

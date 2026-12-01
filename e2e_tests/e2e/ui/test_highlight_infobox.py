@@ -28,7 +28,7 @@ async def test_highlight_infobox_dismisses_on_esc(
     await chrome_page.keyboard.press("Escape")
 
     # THEN: The highlight info box closes
-    await expect(home.highlight_infobox).to_be_hidden()
+    await expect(home.highlight_infobox).not_to_be_visible()
 
     # THEN: The text remains selected
     await chrome_page.wait_for_function(
@@ -103,13 +103,11 @@ async def test_highlight_infobox_remains_open_when_clicking_the_highlighted_text
 
     assert await home.highlight_infobox.is_visible()
 
-    # assert not await home.highlight_box_is_visible()
-
     await chrome_page.keyboard.press("Escape")
 
     assert not await home.highlight_infobox.is_visible()
 
-    assert not await home.highlight_box_is_visible()
+    await expect(home.highlight_box).not_to_be_visible()
 
     await home.click_highlights_option()
 
