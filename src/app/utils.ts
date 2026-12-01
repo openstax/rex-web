@@ -1,9 +1,10 @@
 import React, { Ref } from 'react';
 import { getType } from 'typesafe-actions';
-import { ApplicationError, ToastMesssageError } from '../helpers/applicationMessageError';
+import { ToastMesssageError } from '../helpers/applicationMessageError';
 import Sentry from '../helpers/Sentry';
 import { receiveLoggedOut } from './auth/actions';
 import { recordError, showErrorDialog } from './errors/actions';
+import { ArchiveBookMissingError, BookNotFoundError, UnauthenticatedError } from './errors/applicationErrors';
 import { captureOpeningElement } from './content/utils/focusManager';
 import { notFound } from './errors/routes';
 import { isPortaled } from './guards';
@@ -171,9 +172,3 @@ export const stripHtml = (html: string, trimResult = false) => {
 };
 
 export const tuple = <A extends unknown[]>(...args: A) => args;
-
-export class UnauthenticatedError extends ApplicationError { }
-
-export class BookNotFoundError extends ApplicationError { }
-
-export class ArchiveBookMissingError extends ApplicationError { }

@@ -4,7 +4,7 @@ import path from 'path';
 import { ArchiveBook, ArchiveLoadOptions, ArchivePage, VersionedArchiveBookWithConfig } from '../../app/content/types';
 import { findArchiveTreeNodeById } from '../../app/content/utils/archiveTreeUtils';
 import { fromRelativeUrl } from '../../app/content/utils/urlUtils';
-import { BookNotFoundError } from '../../app/utils';
+import { BookNotFoundError } from '../../app/errors/applicationErrors';
 import { Books } from '../../config.books';
 import { splitStandardArchivePath } from '../../gateways/createArchiveLoader';
 import { BooksConfig } from '../../gateways/createBookConfigLoader';

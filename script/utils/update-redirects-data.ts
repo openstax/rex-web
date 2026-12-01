@@ -4,12 +4,14 @@ import { RedirectsData } from '../../data/redirects/types';
 import { messageQueryParameterName } from '../../src/app/content/constants';
 import { content } from '../../src/app/content/routes';
 import { ArchiveTreeNode, Book, BookWithOSWebData, LinkedArchiveTreeNode } from '../../src/app/content/types';
-import { flattenArchiveTree, getPageIdFromUrlParam, stripIdVersion } from '../../src/app/content/utils';
+import { stripIdVersion } from '../../src/app/content/utils/idUtils';
+import { getPageIdFromUrlParam } from '../../src/app/content/utils/urlUtils';
 import {
   archiveTreeSectionIsPage,
   disableArchiveTreeCaching,
   findArchiveTreeNodeById,
-  findDefaultBookPage
+  findDefaultBookPage,
+  flattenArchiveTree
 } from '../../src/app/content/utils/archiveTreeUtils';
 import { getCanonicalUrlParams } from '../../src/app/content/utils/canonicalUrl';
 import { ARCHIVE_URL, REACT_APP_OS_WEB_API_URL } from '../../src/config';
