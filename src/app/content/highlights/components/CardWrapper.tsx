@@ -496,19 +496,17 @@ function CardsForHighlights({
   // hides it. For a new selection, Esc hides the card but keeps the selection; the card stays hidden
   // until the selection changes, and Tab continues from the selection (see useTabFromSelection).
   const hideCard = () => {
-    if (!focusedHighlight) {
-      return;
-    }
-    if (focusedHighlight.elements.length === 0) {
+    const highlight = assertDefined(focusedHighlight, 'Esc hides a card only while a highlight is focused');
+    if (highlight.elements.length === 0) {
       setShouldFocusCard(false);
       unfocus();
       return;
     }
-    focusedHighlight.focus();
+    highlight.focus();
     if (shouldFocusCard) {
       setShouldFocusCard(false);
     } else {
-      dispatch({ type: 'HIDE', id: focusedHighlight.id });
+      dispatch({ type: 'HIDE', id: highlight.id });
     }
   };
   // Same outcome as Escape on an existing highlight (the only kind that shows a close button): focus
@@ -527,8 +525,10 @@ function CardsForHighlights({
   */
   useKeyCombination({ key: 'Enter' }, () => showCard(focusedHighlight?.id), undefined, false);
 
-  // Allow to hide EditCard using Escape key
-  useOnEsc(true, hideCard);
+  // Esc is handled only while a focused highlight's card is showing. A handler that stays enabled
+  // with nothing to do would swallow Esc for the handlers below it.
+  const canHideCard = focusedHighlight !== undefined && !isHiddenByEscape.get(focusedHighlight.id);
+  useOnEsc(canHideCard, hideCard);
   useFocusHighlight(showCard, highlights);
   return <>
     {highlights.map((highlight, index) => {

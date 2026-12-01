@@ -6,6 +6,7 @@ import renderer from 'react-test-renderer';
 import createTestStore from '../../../../test/createTestStore';
 import createMockHighlight from '../../../../test/mocks/highlight';
 import OnEsc from '../../../components/OnEsc';
+import { onEscCallbacks } from '../../../reactUtils';
 import { dispatchKeyDownEvent } from '../../../../test/reactutils';
 import { runHooks } from '../../../../test/utils';
 import { AppState, Store } from '../../../types';
@@ -204,6 +205,35 @@ describe('CardWrapper', () => {
     expect(removeAllRanges).not.toHaveBeenCalled();
 
     getSelectionSpy.mockRestore();
+  });
+
+  it('handles Escape only while a focused highlight\'s card is showing', () => {
+    const document = assertDocument();
+    const highlight = createMockHighlight('id1');
+    const highlightElement = document.createElement('span');
+    highlight.elements.push(highlightElement);
+    container.appendChild(highlightElement);
+    const before = onEscCallbacks.length;
+
+    const component = renderer.create(<Provider store={store}>
+      <OnEsc />
+      <CardWrapper container={container} highlights={[highlight as unknown as Highlight]} />
+    </Provider>);
+
+    expect(onEscCallbacks.length).toBe(before);
+
+    renderer.act(() => { store.dispatch(focusHighlight(highlight.id)); });
+    renderer.act(() => { document.dispatchEvent(new CustomEvent('showCardEvent')); });
+    expect(onEscCallbacks.length).toBe(before + 1);
+
+    renderer.act(() => { dispatchKeyDownEvent({ key: 'Escape' }); });
+    expect(onEscCallbacks.length).toBe(before + 1);
+
+    renderer.act(() => { dispatchKeyDownEvent({ key: 'Escape' }); });
+    expect((component.root.findByType(Card).props as CardProps).isHidden).toBe(true);
+    expect(onEscCallbacks.length).toBe(before);
+
+    component.unmount();
   });
 
   it(`handles card's height changes`, () => {
