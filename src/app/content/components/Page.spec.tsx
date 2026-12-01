@@ -26,7 +26,7 @@ import { assertDocument, assertWindow } from '../../utils';
 import * as actions from '../actions';
 import { receivePage } from '../actions';
 import { textResizerDefaultValue } from '@openstax/ui-components';
-import { receiveHighlights } from '../highlights/actions';
+import { focusHighlight, receiveHighlights } from '../highlights/actions';
 import { initialState } from '../reducer';
 import * as routes from '../routes';
 import { receiveSearchResults, requestSearch, selectSearchResult } from '../search/actions';
@@ -1492,6 +1492,97 @@ describe('Page', () => {
       </Provider>);
 
     expect(component.root.findByType(PageNotFound)).toBeTruthy();
+  });
+
+  describe('page HTML', () => {
+    let parse: jest.SpyInstance;
+    let render: jest.SpyInstance;
+
+    beforeEach(() => {
+      parse = jest.spyOn(DOMParser.prototype, 'parseFromString');
+      render = jest.spyOn(PageComponent.prototype, 'render');
+    });
+
+    afterEach(() => {
+      parse.mockRestore();
+      render.mockRestore();
+    });
+
+    it('is not parsed again when a highlight is focused', async() => {
+      const {root} = renderDomWithReferences();
+      await Promise.resolve();
+
+      render.mockClear();
+      const parsedBefore = parse.mock.calls.length;
+      const htmlBefore = root.querySelector('#main-content')?.innerHTML;
+      expect(htmlBefore).toContain('some link');
+
+      ReactTestUtils.act(() => {
+        store.dispatch(focusHighlight('highlight-id'));
+      });
+
+      expect(render).toHaveBeenCalled();
+      expect(parse).toHaveBeenCalledTimes(parsedBefore);
+      expect(root.querySelector('#main-content')?.innerHTML).toEqual(htmlBefore);
+    });
+
+    it('is parsed again when the page changes', async() => {
+      const {root} = renderDomWithReferences();
+      await Promise.resolve();
+
+      const parsedBefore = parse.mock.calls.length;
+      const otherPage = {...page, id: 'otherpageid', content: '<p>other page text</p>'};
+      archiveLoader.mockPage(book, otherPage, 'unused?2');
+
+      ReactTestUtils.act(() => {
+        store.dispatch(receivePage({...otherPage, references}));
+      });
+
+      expect(parse.mock.calls.length).toBeGreaterThan(parsedBefore);
+      expect(root.querySelector('#main-content')?.innerHTML).toContain('other page text');
+    });
+
+    it('is parsed again when navigation is locked', async() => {
+      const pageWithLinks = {...page, content: '<a href="./rando/link">another link</a>'};
+      archiveLoader.mockPage(book, pageWithLinks, 'unused?1');
+      store.dispatch(receivePage({...pageWithLinks, references}));
+
+      const container = document!.createElement('div');
+      document!.body.appendChild(container);
+      rootComponent = container;
+      const tree = (lockNavigation: boolean) => <Provider store={store}>
+        <Services.Provider value={services}>
+          <MessageProvider>
+            <AccessibilityButtonsWrapper>
+              <ConnectedPage lockNavigation={lockNavigation} />
+            </AccessibilityButtonsWrapper>
+          </MessageProvider>
+        </Services.Provider>
+      </Provider>;
+
+      ReactTestUtils.act(() => {
+        ReactDOM.render(tree(false), container);
+      });
+      expect(container.querySelector('#main-content a')?.getAttribute('target')).toBeNull();
+
+      ReactTestUtils.act(() => {
+        ReactDOM.render(tree(true), container);
+      });
+      expect(container.querySelector('#main-content a')?.getAttribute('target')).toEqual('_blank');
+    });
+
+    it('is not kept when the page is not loaded yet', () => {
+      archiveLoader.mock.cachedPage.mockImplementation(() => undefined);
+      const {root} = renderDomWithReferences();
+      expect(root.querySelector('#main-content')?.innerHTML).toEqual('');
+
+      archiveLoader.mock.cachedPage.mockImplementation(() => ({...page, content: '<p>loaded text</p>'}));
+      ReactTestUtils.act(() => {
+        store.dispatch(focusHighlight('highlight-id'));
+      });
+
+      expect(root.querySelector('#main-content')?.innerHTML).toContain('loaded text');
+    });
   });
 
   describe('with prerendered state', () => {

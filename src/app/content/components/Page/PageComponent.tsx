@@ -33,6 +33,7 @@ const parser = new DOMParser();
 export default class PageComponent extends Component<PagePropTypes> {
   public container = React.createRef<HTMLDivElement>();
   private clickListeners = new WeakMap<HTMLElement, (e: MouseEvent) => void>();
+  private transformedContent?: { inputs: unknown[]; html: string };
   private searchHighlightManager = stubManager;
   private highlightManager = stubHighlightManager;
   private scrollToTopOrHashManager = stubScrollToTopOrHashManager;
@@ -59,10 +60,24 @@ export default class PageComponent extends Component<PagePropTypes> {
     }
   };
 
+  /**
+   * The page HTML after all transformations. The result is reused until one of the values the
+   * transformation reads changes, so re-renders caused by other state (such as the focused highlight)
+   * do not parse the page again.
+   */
   public getTransformedContent = () => {
-    const {book, page, services} = this.props;
+    const {book, page, services, intl, topHeadingLevel, lockNavigation, currentPath, contentLinks: links} = this.props;
+    const inputs = [
+      book, page, services.archiveLoader, intl, topHeadingLevel, lockNavigation, currentPath,
+      links.references, links.currentPath, links.navigationParams, links.systemQueryParams,
+    ];
+    const previous = this.transformedContent;
 
-    return getCleanContent(book, page, services.archiveLoader, (content) => {
+    if (previous && inputs.every((input, index) => input === previous.inputs[index])) {
+      return previous.html;
+    }
+
+    const html = getCleanContent(book, page, services.archiveLoader, (content) => {
       const parsedContent = parser.parseFromString(content, 'text/html');
 
       contentLinks.reduceReferences(parsedContent, this.props.contentLinks);
@@ -82,6 +97,11 @@ export default class PageComponent extends Component<PagePropTypes> {
 
       return parsedContent.body.innerHTML;
     });
+
+    // An empty result means the page is not loaded yet, and that can change without any input changing.
+    this.transformedContent = html ? {inputs, html} : undefined;
+
+    return html;
   };
 
   public componentDidMount() {
