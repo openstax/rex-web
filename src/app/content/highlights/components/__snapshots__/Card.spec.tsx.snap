@@ -44,6 +44,7 @@ exports[`Card matches snapshot when focused without note 1`] = `
       },
       "serialize": [Function],
       "setStyle": [MockFunction],
+      "shouldMigrateLocation": [MockFunction],
       "sourceId": "testbook1-testpage1-uuid",
     }
   }
@@ -99,6 +100,7 @@ exports[`Card matches snapshot when passed data without note 1`] = `
       },
       "serialize": [Function],
       "setStyle": [MockFunction],
+      "shouldMigrateLocation": [MockFunction],
       "sourceId": "testbook1-testpage1-uuid",
     }
   }
@@ -169,6 +171,7 @@ exports[`Card matches snapshot without data and preferEnd 1`] = `
       },
       "serialize": [Function],
       "setStyle": [MockFunction],
+      "shouldMigrateLocation": [MockFunction],
       "sourceId": "testbook1-testpage1-uuid",
     }
   }
@@ -239,6 +242,7 @@ exports[`Card matches snapshot without data and preferEnd as false 1`] = `
       },
       "serialize": [Function],
       "setStyle": [MockFunction],
+      "shouldMigrateLocation": [MockFunction],
       "sourceId": "testbook1-testpage1-uuid",
     }
   }

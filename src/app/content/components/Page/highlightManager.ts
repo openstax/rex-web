@@ -14,6 +14,7 @@ import { assertDocument } from '../../../utils/browser-assertions';
 import {
   clearFocusedHighlight,
   focusHighlight,
+  migrateHighlightLocation,
 } from '../../highlights/actions';
 import CardWrapper from '../../highlights/components/CardWrapper';
 import showConfirmation from '../../highlights/components/utils/showConfirmation';
@@ -228,6 +229,11 @@ export default (
   const highlighter = createHighlighter(highlightManagerServices, appServices, intl);
   setListHighlighter(highlighter);
 
+  const saveMigratedLocation = (highlight: Highlight) => {
+    const { locationStrategies } = highlight.serialize().getApiPayload(highlighter, highlight);
+    appServices.dispatch(migrateHighlightLocation({ id: highlight.id, locationStrategies }));
+  };
+
   return {
     CardList: () => {
       const [listHighlighter, setHighlighter] = React.useState<Highlighter | undefined>(highlighter);
@@ -267,7 +273,7 @@ export default (
 
       const newHighlights = getProp().highlights
         .filter(isUnknownHighlightData(highlighter))
-        .map(highlightData({ ...highlightManagerServices, highlighter }))
+        .map(highlightData({ ...highlightManagerServices, highlighter }, saveMigratedLocation))
         .filter(isDefined)
         ;
 

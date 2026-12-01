@@ -14,12 +14,23 @@ export const updateStyle = (highlighter: Highlighter) => (data: HighlightData) =
   }
 };
 
-export const highlightData = (services: HighlightManagerServices) => (data: HighlightData) => {
+export const highlightData = (
+  services: HighlightManagerServices,
+  saveMigratedLocation: (highlight: Highlight) => void
+) => (data: HighlightData) => {
   const { highlighter } = services;
 
   const serialized = SerializedHighlight.fromApiResponse(data);
+  // This is checked before the highlight is on the page, because its own screen reader text would change where an
+  // older location points.
+  const shouldMigrateLocation = serialized.shouldMigrateLocation(highlighter);
+  const highlight = attachHighlight(serialized, highlighter);
 
-  return attachHighlight(serialized, highlighter);
+  if (highlight && shouldMigrateLocation) {
+    saveMigratedLocation(highlight);
+  }
+
+  return highlight;
 };
 
 export const erase = (highlighter: Highlighter) => (highlight: Highlight) => {
