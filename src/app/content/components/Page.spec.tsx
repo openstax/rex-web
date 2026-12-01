@@ -861,25 +861,6 @@ describe('Page', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
-  it('removes listener when it unmounts', async() => {
-    const { root } = renderDomWithReferences();
-    const links = Array.from(root.querySelectorAll('#main-content a'));
-
-    for (const link of links) {
-      link.removeEventListener = jest.fn();
-    }
-
-    // lifecycle hook
-    await Promise.resolve();
-
-    ReactDOM.unmountComponentAtNode(root);
-
-    expect(links.length).toBeGreaterThan(0);
-    for (const link of links) {
-      expect(link.removeEventListener).toHaveBeenCalled();
-    }
-  });
-
   it('doesn\'t break when trying to remove listeners from elements that have no stored handler', () => {
     const { root } = renderDomWithReferences();
     const pageElement = root.querySelector('#main-content');
@@ -1582,6 +1563,66 @@ describe('Page', () => {
       });
 
       expect(root.querySelector('#main-content')?.innerHTML).toContain('loaded text');
+    });
+  });
+
+  describe('clicking content links', () => {
+    it('is handled for an element inside the link', async() => {
+      const {root} = renderDomWithReferences({html: '<a href="/content/link"><em>nested</em></a>'});
+      await Promise.resolve();
+      dispatch.mockReset();
+
+      const nested = root.querySelector('#main-content a em');
+      const event = makeClickEvent();
+      ReactTestUtils.act(() => {
+        nested?.dispatchEvent(event);
+      });
+
+      expect(event.preventDefault).toHaveBeenCalled();
+      await new Promise((resolve) => defer(resolve));
+      expect(dispatch).toHaveBeenCalledTimes(1);
+    });
+
+    it('is handled for links that arrive with a new page', async() => {
+      renderDomWithReferences();
+      await Promise.resolve();
+
+      const otherPage = {...page, id: 'otherpageid', content: '<a href="/content/link">new link</a>'};
+      archiveLoader.mockPage(book, otherPage, 'unused?2');
+      ReactTestUtils.act(() => {
+        store.dispatch(receivePage({...otherPage, references}));
+      });
+      dispatch.mockReset();
+
+      const link = assertDocument().querySelector('#main-content a');
+      const event = makeClickEvent();
+      ReactTestUtils.act(() => {
+        link?.dispatchEvent(event);
+      });
+
+      expect(link?.textContent).toEqual('new link');
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('stops being handled after the page is unmounted', async() => {
+      const {root} = renderDomWithReferences();
+      await Promise.resolve();
+      const link = root.querySelector('#main-content a');
+
+      const beforeUnmount = makeClickEvent();
+      ReactTestUtils.act(() => {
+        link?.dispatchEvent(beforeUnmount);
+      });
+      expect(beforeUnmount.preventDefault).toHaveBeenCalled();
+
+      unmountDom();
+      rootComponent = undefined;
+      dispatch.mockReset();
+
+      const afterUnmount = makeClickEvent();
+      link?.dispatchEvent(afterUnmount);
+
+      expect(afterUnmount.preventDefault).not.toHaveBeenCalled();
     });
   });
 
