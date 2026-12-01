@@ -2,21 +2,16 @@ import isEqual from 'lodash/fp/isEqual';
 import { APP_ENV, UNLIMITED_CONTENT } from '../../../../config';
 import { Match } from '../../../navigation/types';
 import { AppServices, MiddlewareAPI } from '../../../types';
-import { BookNotFoundError } from '../../../utils';
+import { BookNotFoundError } from '../../../errors/applicationErrors';
 import { receiveBook, receivePage, receivePageNotFoundId, requestBook, requestPage } from '../../actions';
 import { hasOSWebData } from '../../guards';
 import { content } from '../../routes';
 import * as select from '../../selectors';
 import { ArchiveLoadOptions, ArchivePage, Book, PageReferenceError, PageReferenceMap } from '../../types';
-import {
-  formatBookData,
-  getContentPageReferences,
-  getIdFromPageParam,
-  getPageIdFromUrlParam,
-} from '../../utils';
+import { formatBookData, getContentPageReferences, getIdFromPageParam } from '../../utils';
 import { archiveTreeContainsNode } from '../../utils/archiveTreeUtils';
 import { processBrowserRedirect } from '../../utils/processBrowserRedirect';
-import { getUrlParamForPageId, getUrlParamsForBook } from '../../utils/urlUtils';
+import { getPageIdFromUrlParam, getUrlParamForPageId, getUrlParamsForBook } from '../../utils/urlUtils';
 
 export default async(
   services: AppServices & MiddlewareAPI,

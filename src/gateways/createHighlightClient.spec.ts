@@ -1,5 +1,5 @@
 import { GetHighlightsSourceTypeEnum } from '@openstax/highlighter/dist/api';
-import { UnauthenticatedError } from '../app/utils';
+import { UnauthenticatedError } from '../app/errors/applicationErrors';
 import { resetModules } from '../test/utils';
 import createHighlightClient from './createHighlightClient';
 import { ToastMesssageError } from '../helpers/applicationMessageError';
