@@ -5281,20 +5281,20 @@
   dependencies:
     uuid "^8.3.2"
 
-"@openstax/highlighter@https://github.com/openstax/highlighter#v1.17.3":
-  version "1.17.3"
-  resolved "https://github.com/openstax/highlighter#88737d9f9da7006adfecea7388efe6419d19db8b"
+"@openstax/highlighter@https://github.com/openstax/highlighter#v1.18.0":
+  version "1.18.0"
+  resolved "https://github.com/openstax/highlighter#6d6e6f7254b8ab263277fb3db604e2eaa4ccada4"
   dependencies:
-    "@openstax/highlights-client" "0.2.3"
+    "@openstax/highlights-client" "0.3.0"
     change-case "^4.0.0"
     lodash "^4.18.1"
     serialize-selection "^1.1.1"
     uuid "^9.0.1"
 
-"@openstax/highlights-client@0.2.3":
-  version "0.2.3"
-  resolved "https://registry.yarnpkg.com/@openstax/highlights-client/-/highlights-client-0.2.3.tgz#fb6983e0f6f7f142dc621a76651fed73982bdde1"
-  integrity sha512-XebhmTIUQj5b1ZdCHDPYBQF0VpZXHxKkt2Sgvmxmpp8tYQihKtq/SYSNKNmC8tgf6/JktDLrUneLdlXCvAG8jA==
+"@openstax/highlights-client@0.3.0":
+  version "0.3.0"
+  resolved "https://registry.yarnpkg.com/@openstax/highlights-client/-/highlights-client-0.3.0.tgz#d361b7f2b7d5fb2e72ef78d37d36be4224811354"
+  integrity sha512-5QeZHZIrBqhM+tHqgYLYCO/ZCoa3ejVEetPxAk00jyat2U+0oQzq+7M/CGTEl3e3iq5A9RUrGofXvUrYplTasw==
 
 "@openstax/open-search-client@0.1.0-build.7":
   version "0.1.0-build.7"
