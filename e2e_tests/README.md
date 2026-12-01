@@ -20,10 +20,6 @@ If you have cloned this project already then you can skip this, otherwise you'll
 
 `npx playwright install-deps` (*may be skipped if running Chromium and/or Firefox on Linux; required for Webkit*)
 
-### Check the code and verify the Dev environment is up
-
-`npm run coverage` (*may be skipped*)
-
 ### Run the tests
 
 `npm run test`

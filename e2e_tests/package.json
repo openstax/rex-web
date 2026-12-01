@@ -12,7 +12,6 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@istanbuljs/nyc-config-typescript": "^1.0.2",
     "@playwright/test": "1.23",
     "@types/faker": "5.5.9",
     "@typescript-eslint/eslint-plugin": "^5.32.0",
@@ -22,23 +21,9 @@
     "eslint-config-prettier": "^8.3.0",
     "eslint-plugin-prettier": "^4.0.0",
     "faker": "^5.5.3",
-    "nyc": "^18.0.0",
-    "prettier": "^2.7.1",
-    "source-map-support": "^0.5.21",
-    "ts-node": "^10.4.0"
-  },
-  "husky": {
-    "hooks": {
-      "pre-commit": "lint-staged"
-    }
-  },
-  "lint-staged": {
-    "*.{js,ts,tsx}": [
-      "eslint --fix"
-    ]
+    "prettier": "^2.7.1"
   },
   "dependencies": {
-    "npm": "^11.8.0",
     "playwright": "1.55"
   }
 }
