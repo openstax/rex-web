@@ -10,6 +10,7 @@ import createHighlight from './createHighlight';
 import { initializeMyHighlightsSummaryHook } from './initializeMyHighlightsSummary';
 import loadHighlights from './loadHighlights';
 import { loadMoreHook, setSummaryFiltersHook, updateFiltersHook } from './loadMore';
+import migrateHighlightLocation from './migrateHighlightLocation';
 import { openMyHighlightsHook } from './openMyHighlights';
 import { printHighlightsHook } from './printHighlights';
 import receiveDeleteHighlight from './receiveDeleteHighlight';
@@ -23,6 +24,7 @@ export default [
   receiveDeleteHighlight,
   requestDeleteHighlight,
   updateHighlight,
+  migrateHighlightLocation,
   initializeMyHighlightsSummaryHook,
   setSummaryFiltersHook,
   updateFiltersHook,
