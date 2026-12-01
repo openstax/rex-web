@@ -19,6 +19,7 @@ export default (id: string = Math.random().toString(36).substring(7)) => {
       getApiPayload: () => ({id} as ReturnType<SerializedHighlight['getApiPayload']>),
     }),
     setStyle: jest.fn(),
+    shouldMigrateLocation: jest.fn(() => false),
     sourceId: 'testbook1-testpage1-uuid',
   };
 };
