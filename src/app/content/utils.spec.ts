@@ -1,14 +1,9 @@
 import cloneDeep from 'lodash/fp/cloneDeep';
 import { resetModules } from '../../test/utils';
 import { ArchiveBook, ArchivePage, ArchiveTree, Book, VersionedArchiveBookWithConfig } from './types';
-import {
-  getContentPageReferences,
-  getIdFromPageParam,
-  getPageIdFromUrlParam,
-  parseContents,
-  stripIdVersion,
-  toRelativeUrl
-} from './utils';
+import { getContentPageReferences, getIdFromPageParam, parseContents } from './utils';
+import { stripIdVersion } from './utils/idUtils';
+import { getPageIdFromUrlParam, toRelativeUrl } from './utils/urlUtils';
 
 const oldPipelineVersion = '20220101.111111';
 const newPipelineVersion = '20220101.222222';
@@ -165,7 +160,7 @@ describe('getUrlParamForPageId', () => {
 
   beforeEach(() => {
     resetModules();
-    getUrlParamForPageId = require('./utils').getUrlParamForPageId;
+    getUrlParamForPageId = require('./utils/urlUtils').getUrlParamForPageId;
 
     book = cloneDeep({
       tree: {

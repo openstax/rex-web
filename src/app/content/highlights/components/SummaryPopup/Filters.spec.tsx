@@ -11,7 +11,8 @@ import Checkbox from '../../../../components/Checkbox';
 import { DropdownToggle } from '../../../../components/Dropdown';
 import * as Services from '../../../../context/Services';
 import { MiddlewareAPI, Store } from '../../../../types';
-import { formatBookData, stripIdVersion } from '../../../utils';
+import { formatBookData } from '../../../utils';
+import { stripIdVersion } from '../../../utils/idUtils';
 import { receiveHighlightsTotalCounts, updateSummaryFilters } from '../../actions';
 import Filters from './Filters';
 

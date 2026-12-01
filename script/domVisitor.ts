@@ -5,7 +5,7 @@ import querystring from 'querystring';
 import QuickLRU from 'quick-lru';
 import argv from 'yargs';
 import { Book } from '../src/app/content/types';
-import { getBookPageUrlAndParams } from '../src/app/content/utils';
+import { getBookPageUrlAndParams } from '../src/app/content/utils/urlUtils';
 import { findTreePages } from '../src/app/content/utils/archiveTreeUtils';
 import { assertDefined } from '../src/app/utils';
 import config from '../src/config';

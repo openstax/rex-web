@@ -1,7 +1,8 @@
 import { Configuration, HighlightsApi } from '@openstax/highlighter/dist/api';
 import { FetchConfig } from '@openstax/ts-utils/fetch';
 import merge from 'lodash/fp/merge';
-import { UnauthenticatedError, isNetworkError } from '../app/utils';
+import { UnauthenticatedError } from '../app/errors/applicationErrors';
+import { isNetworkError } from '../app/utils';
 import { HighlightLoadError } from '../app/content/highlights/errors';
 import Sentry from '../helpers/Sentry';
 
