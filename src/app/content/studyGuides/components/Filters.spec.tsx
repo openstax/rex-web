@@ -18,7 +18,8 @@ import { receiveBook } from '../../actions';
 import FiltersList, { FiltersListColor } from '../../components/popUp/FiltersList';
 import { modalQueryParameterName } from '../../constants';
 import * as routes from '../../routes';
-import { formatBookData, stripIdVersion } from '../../utils';
+import { formatBookData } from '../../utils';
+import { stripIdVersion } from '../../utils/idUtils';
 import { findArchiveTreeNodeById } from '../../utils/archiveTreeUtils';
 import {
   loadMoreStudyGuides,
