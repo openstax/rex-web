@@ -229,6 +229,32 @@ describe('highlight reducer', () => {
     });
   });
 
+  describe('migrateHighlightLocation', () => {
+    it('replaces the location of the migrated highlight only', () => {
+      const otherHighlight = {...mockHighlight, id: 'qwer', locationStrategies: [{type: 'XpathRangeSelector'}]};
+      const locationStrategies = [{type: 'XpathRangeSelectorV2'}];
+
+      const state = reducer({
+        ...initialState,
+        currentPage: {
+          ...initialState.currentPage,
+          highlights: [{...mockHighlight, locationStrategies: [{type: 'XpathRangeSelector'}]}, otherHighlight],
+        },
+      }, actions.migrateHighlightLocation({id: mockHighlight.id, locationStrategies}));
+
+      expect(state.currentPage.highlights).toEqual([
+        {...mockHighlight, locationStrategies},
+        otherHighlight,
+      ]);
+    });
+
+    it('noops when there are no highlights on the current page', () => {
+      const state = reducer(initialState, actions.migrateHighlightLocation({id: 'asdf', locationStrategies: []}));
+
+      expect(state.currentPage.highlights).toBe(null);
+    });
+  });
+
   describe('updateHighlight', () => {
 
     it('noops when highlight doesn\'t exist', () => {

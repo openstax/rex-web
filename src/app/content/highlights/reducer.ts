@@ -149,6 +149,20 @@ const reducer: Reducer<State, AnyAction> = (state = initialState, action) => {
         },
       };
     }
+    case getType(actions.migrateHighlightLocation): {
+      const highlights = state.currentPage.highlights;
+
+      return {
+        ...state,
+        currentPage: {
+          ...state.currentPage,
+          highlights: highlights && highlights.map((highlight) => highlight.id === action.payload.id
+            ? {...highlight, locationStrategies: action.payload.locationStrategies}
+            : highlight
+          ),
+        },
+      };
+    }
     case getType(actions.receiveDeleteHighlight): {
       const highlightToRemove = findHighlight(state, action.payload.id);
       const highlights = state.currentPage.highlights;
