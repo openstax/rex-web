@@ -9,7 +9,7 @@ import { findFirstAncestorOrSelf } from '../../../domUtils';
 import { isDefined } from '../../../guards';
 import * as selectNavigation from '../../../navigation/selectors';
 import { AppServices, AppState, Dispatch, MiddlewareAPI } from '../../../types';
-import { assertWindow, memoizeStateToProps } from '../../../utils';
+import { assertNotNull, assertWindow, memoizeStateToProps } from '../../../utils';
 import { assertDocument } from '../../../utils/browser-assertions';
 import {
   clearFocusedHighlight,
@@ -229,8 +229,10 @@ export default (
   const highlighter = createHighlighter(highlightManagerServices, appServices, intl);
   setListHighlighter(highlighter);
 
-  const saveMigratedLocation = (highlight: Highlight) => {
-    const { locationStrategies } = highlight.serialize().getApiPayload(highlighter, highlight);
+  // The new location must point from the saved anchor, because the update only replaces the location.
+  const saveMigratedLocation = (highlight: Highlight, anchor: string) => {
+    const anchorElement = assertNotNull(highlighter.getReferenceElement(anchor), `Anchor ${anchor} is not on the page`);
+    const { locationStrategies } = highlight.serialize(anchorElement).getApiPayload(highlighter, highlight);
     appServices.dispatch(migrateHighlightLocation({ id: highlight.id, locationStrategies }));
   };
 

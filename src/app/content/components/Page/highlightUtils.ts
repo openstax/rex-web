@@ -16,7 +16,7 @@ export const updateStyle = (highlighter: Highlighter) => (data: HighlightData) =
 
 export const highlightData = (
   services: HighlightManagerServices,
-  saveMigratedLocation: (highlight: Highlight) => void
+  saveMigratedLocation: (highlight: Highlight, anchor: string) => void
 ) => (data: HighlightData) => {
   const { highlighter } = services;
 
@@ -27,7 +27,7 @@ export const highlightData = (
   const highlight = attachHighlight(serialized, highlighter);
 
   if (highlight && shouldMigrateLocation) {
-    saveMigratedLocation(highlight);
+    saveMigratedLocation(highlight, data.anchor);
   }
 
   return highlight;

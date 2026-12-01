@@ -252,17 +252,21 @@ describe('highlightManager', () => {
     const locationStrategies = [{type: 'XpathRangeSelectorV2'}];
 
     const updateWithHighlight = (shouldMigrateLocation: boolean) => {
+      const anchorElement = window.document.createElement('div');
       const mockHighlight = {
         ...createMockHighlight(),
-        serialize: () => ({
+        serialize: jest.fn(() => ({
           getApiPayload: () => ({locationStrategies}),
-        }),
+        })),
         shouldMigrateLocation: jest.fn(() => shouldMigrateLocation),
       };
       const dispatch = jest.spyOn(services, 'dispatch');
       const {update} = highlightManager(element, () => prop, services, intl);
 
-      prop.highlights = [{id: mockHighlight.id} as HighlightData];
+      prop.highlights = [{anchor: 'saved-anchor', id: mockHighlight.id} as HighlightData];
+      Highlighter.mock.instances[0].getReferenceElement.mockImplementation(
+        (id: string) => id === 'saved-anchor' ? anchorElement : null
+      );
       // The highlight is not on the page until highlighter.highlight is called.
       Highlighter.mock.instances[0].getHighlight
         .mockReturnValueOnce(undefined)
@@ -272,13 +276,19 @@ describe('highlightManager', () => {
 
       update(prevProp);
 
-      return {dispatch, mockHighlight};
+      return {anchorElement, dispatch, mockHighlight};
     };
 
     it('saves the new location when the older one finds the saved content', () => {
       const {dispatch, mockHighlight} = updateWithHighlight(true);
 
       expect(dispatch).toHaveBeenCalledWith(migrateHighlightLocation({id: mockHighlight.id, locationStrategies}));
+    });
+
+    it('serializes the new location from the saved anchor', () => {
+      const {anchorElement, mockHighlight} = updateWithHighlight(true);
+
+      expect(mockHighlight.serialize).toHaveBeenCalledWith(anchorElement);
     });
 
     it('checks the older location before the highlight is on the page', () => {
