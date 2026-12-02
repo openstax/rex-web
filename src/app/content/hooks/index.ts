@@ -12,6 +12,7 @@ import studyGuidesHooks from '../studyGuides/hooks';
 import dynamicStyles from './dynamicStyles';
 import kineticEnabled from './kineticEnabled';
 import { assignedRouteHookBody, contentRouteHookBody } from './locationChange';
+import pushContentMetadata from './pushContentMetadata';
 import receiveContentBody from './receiveContent';
 import receivePageNotFoundId from './receivePageNotFoundId';
 import pageLoadTracker from './pageLoadTracker';
@@ -42,6 +43,8 @@ export default [
    */
   actionHook(navigationActions.locationChange, receiveContentBody),
   actionHook(actions.receivePage, kineticEnabled),
+  actionHook(actions.receivePage, pushContentMetadata),
+  actionHook(actions.receivePageNotFoundId, pushContentMetadata),
   actionHook(actions.setTextSize, storeTextSize),
   actionHook(locationChange, loadStoredTextSize),
   actionHook(actions.receiveBook, dynamicStyles),

@@ -12,11 +12,10 @@ import { defaultTheme } from '../components/constants';
 import { hasOSWebData } from '../guards';
 import { content as contentRoute } from '../routes';
 import * as select from '../selectors';
-import * as archiveTreeUtils from '../utils/archiveTreeUtils';
 import { getCanonicalUrlParams } from '../utils/canonicalUrl';
 import { createTitle, getPageDescription } from '../utils/seoUtils';
 import { attributionValues } from '../components/utils/attributionValues';
-import { Book, Page } from '../types';
+import { Book } from '../types';
 
 const escapeQuotes = (text: string) => text.replace(/"/g, '&quot;');
 
@@ -34,23 +33,6 @@ function citationMetaTags(book: Book, canonicalHref: string | null) {
   ];
 }
 
-const getContentMetadata = (book: Book, page: Page) => ({
-  contentId: page.id,
-  contentIndex: archiveTreeUtils.getPageIndex(book.tree, page.id),
-  contentVersion: book.contentVersion,
-  contextVersion: book.archiveVersion,
-  scopeId: book.id,
-});
-
-// The analytics helper adds this to its event capture events, and clears it when given null.
-const pushContentMetadata = (contentMetadata: ReturnType<typeof getContentMetadata> | null) => {
-  if (typeof(window) === 'undefined') {
-    return;
-  }
-
-  window.dataLayer.push({'os.content_metadata': contentMetadata});
-};
-
 const hookBody: ActionHookBody<typeof receivePage | typeof locationChange> = (services) => async() => {
   const { getState, dispatch, archiveLoader, osWebLoader } = services;
 
@@ -64,7 +46,6 @@ const hookBody: ActionHookBody<typeof receivePage | typeof locationChange> = (se
   const queryParamsWithPrefix = queryParams ? `?${queryParams}` : '';
 
   if (!page || !book) {
-    pushContentMetadata(null);
     dispatch(
       setHead({ ...headInitialState, title: 'OpenStax - Page Not Found'})
     );
@@ -76,8 +57,6 @@ const hookBody: ActionHookBody<typeof receivePage | typeof locationChange> = (se
   if (loadingPage) {
     return;
   }
-
-  pushContentMetadata(getContentMetadata(book, page));
 
   const locale = book.language;
   const intl = await createIntl(locale);

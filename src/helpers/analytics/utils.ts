@@ -7,17 +7,15 @@ import { disableAnalyticsCookie } from './constants';
 
 export const trackingIsDisabled = () => !!Cookies.get(disableAnalyticsCookie);
 
-type InteractableConfig<T, S> = {
+type InteractableConfig<T> = {
   events: string[];
-  getState?: (element: T) => S,
-  getStateChange: (element: T, state: S) => string | undefined;
-  getTarget?: (element: T, state: S) => HTMLElement | undefined,
+  getStateChange: (element: T) => string | undefined;
+  getTarget?: (element: T) => HTMLElement | undefined,
   match: (element: unknown) => element is T;
-  state?: S;
 };
 
 // stupid thing to make TS infer the genric type of each config record
-const makeInteractableConfig = <T, S = undefined>(config: InteractableConfig<T, S>) => config;
+const makeInteractableConfig = <T>(config: InteractableConfig<T>) => config;
 
 export const interactableElementEvents = [
   makeInteractableConfig({
@@ -40,19 +38,15 @@ export const addInteractiveListeners = (
   handler: (target: HTMLElement, stateChange?: string) => void
 ) => {
   for (const config of interactableElementEvents) {
-    let state = config.state as UnionToIntersection<typeof config['state']>;
-
     for (const event of config.events) {
-      // eslint-disable-next-line no-loop-func
       window.addEventListener(event, (e: Event) => {
         const match = (el: unknown): el is CombineGuardResults<typeof config.match> => config.match(el);
 
         const target = e.target && match(e.target) ? e.target : (
           isNode(e.target) && findFirstAncestorOrSelf(e.target, match)
         );
-        const reportedTarget = config.getTarget && target ? config.getTarget(target, state) : target;
-        state = config.getState && target ? config.getState(target) as typeof state : state;
-        const stateChange = target ? config.getStateChange(target, state) : undefined;
+        const reportedTarget = config.getTarget && target ? config.getTarget(target) : target;
+        const stateChange = target ? config.getStateChange(target) : undefined;
 
         if (reportedTarget) {
           handler(reportedTarget, stateChange);

@@ -5,10 +5,8 @@ import { book, page } from '../../../test/mocks/archiveLoader';
 import { mockCmsBook } from '../../../test/mocks/osWebLoader';
 import { setHead } from '../../head/actions';
 import { MiddlewareAPI, Store } from '../../types';
-import { assertWindow } from '../../utils/browser-assertions';
 import { receiveBook, receivePage, requestBook, requestPage } from '../actions';
 import { formatBookData } from '../utils';
-import { getPageIndex } from '../utils/archiveTreeUtils';
 import * as seoUtils from '../utils/seoUtils';
 
 const mockBookConfig = {
@@ -100,36 +98,6 @@ describe('setHead hook', () => {
     await hook(receivePage({ ...page, references: [] }));
 
     expect(dispatch).toHaveBeenCalledWith(setHead(dataNotFoundState));
-  });
-
-  describe('content metadata for analytics', () => {
-    beforeEach(() => {
-      // the test setup shares one dataLayer between tests
-      assertWindow().dataLayer = [];
-    });
-
-    it('pushes the book and page', async() => {
-      store.dispatch(receiveBook(combinedBook));
-      store.dispatch(receivePage({ ...page, references: [] }));
-
-      await hook(receivePage({ ...page, references: [] }));
-
-      expect(assertWindow().dataLayer).toContainEqual({'os.content_metadata': {
-        contentId: page.id,
-        contentIndex: getPageIndex(combinedBook.tree, page.id),
-        contentVersion: combinedBook.contentVersion,
-        contextVersion: combinedBook.archiveVersion,
-        scopeId: combinedBook.id,
-      }});
-    });
-
-    it('pushes null when there is no page', async() => {
-      store.dispatch(receiveBook(combinedBook));
-
-      await hook(receivePage({ ...page, references: [] }));
-
-      expect(assertWindow().dataLayer).toContainEqual({'os.content_metadata': null});
-    });
   });
 
   describe('metadata', () => {
