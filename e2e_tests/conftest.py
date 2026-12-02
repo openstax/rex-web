@@ -1,7 +1,5 @@
 import os
 
-import pytest
-
 
 # Import fixtures
 pytest_plugins = "e2e_tests.e2e.ui.fixtures.ui"
@@ -22,18 +20,3 @@ def pytest_addoption(parser):
         default=os.getenv("REX_PASSWORD", None),
         help="rex password",
     )
-
-
-@pytest.fixture(scope="session")
-def browser_context_args(browser_context_args):
-    """
-    Override browser context arguments to set a large viewport size
-    """
-    return {
-        **browser_context_args,
-        "viewport": {
-            "width": 1920,
-            "height": 1080,
-        },
-        "device_scale_factor": 1,
-    }

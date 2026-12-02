@@ -1,75 +1,53 @@
-# rex-playwright
-Automated testing for Rex
+# REX end-to-end tests
 
-If you have cloned this project already then you can skip this, otherwise you'll need to clone this repo using Git.
+Playwright tests for REX, written in Python with pytest.
+
+* `e2e/ui/` holds the browser tests. CI runs these with `.github/workflows/playwright.yml`.
+* `pdf-tools/` and `docx-tools/` hold scripts that compare generated PDF and DOCX files. CI does not
+  run them. Read the comment at the top of each script before running it.
 
 # Run the tests
----
 
-*Testing requires access to [git](https://git-scm.com/downloads), [NPM](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm).*
-
-### Clone the test repo
-
-`git clone https://github.com/openstax/rex-web.git`
-
-`cd rex-web/e2e_tests`
+Testing requires [Python](https://www.python.org/downloads/) 3.11 or later.
 
 ### Install dependencies
 
-`npm install`
+From the `e2e_tests` directory:
 
-`npx playwright install-deps` (*may be skipped if running Chromium and/or Firefox on Linux; required for Webkit*)
+`pip install -r requirements.txt`
 
-### Check the code and verify the Dev environment is up
-
-`npm run coverage` (*may be skipped*)
+`playwright install chromium`
 
 ### Run the tests
 
-`npm run test`
+The tests log in to REX, so they need a test account:
 
----
+`pytest --base-url=https://staging.openstax.org --rex_user EMAIL --rex_password PASSWORD e2e`
 
-# Command line options
+Replace `EMAIL` and `PASSWORD` with the test account's login. You can set the `REX_USER` and
+`REX_PASSWORD` environment variables instead of passing `--rex_user` and `--rex_password`.
 
-Run against another instance set (expected options: `dev`, `qa`, `staging`, `prod`)
+To keep those variables in a `.env` file in this directory, which git ignores, run the tests
+through `dotenv`:
 
-`INSTANCE=qa npm run test`
+`dotenv run -- pytest --base-url=https://staging.openstax.org e2e`
 
-Run against a specific Accounts or Website URL
+To see which test code ran, add `--cov=e2e --cov-report=html` and open `htmlcov/index.html`. This
+covers only the Python test code, not REX itself.
 
-`ACCOUNTS_BASE_URL=https://accounts-temp-instance.openstax.org npm run test`
+Point `--base-url` at another environment, such as `https://openstax.org`, to test it instead of
+staging.
 
-`WEB_BASE_URL=https://temp-instance.openstax.org npm run test`
+### Browser options
 
----
+These options come from `pytest-playwright`:
 
-# TypeScript Playwright suite (run manually)
+* `--headed` shows the browser window.
+* `--slowmo 500` waits 500 milliseconds between browser actions instead of the default 1800.
+* `--browser firefox` runs the tests in Firefox instead of Chromium. Run
+  `playwright install firefox` first.
+* `--browser-channel chrome` uses an installed Google Chrome instead of Playwright's Chromium.
 
-The CI workflow `.github/workflows/playwright.yml` runs only the Python suite (`pytest ... e2e`).
-Nothing in CI runs the TypeScript specs in `tests/rex-test/` (`rex.behaviorspec.ts`,
-`tabbing.behaviorspec.ts`), so run them yourself when you change what they cover. For example, run
-`tabbing.behaviorspec.ts` after changing highlight card focus handling.
-
-This is the current approach, not a permanent one. A CI job needs a review-app URL and the accounts
-and highlights setup from `ci.yml`, and the Python suite that CI does run is often red on shared
-test-account data. A non-blocking CI job is the likely next step.
-
-Install the dependencies first (see "Install dependencies" above), then run a single spec in one
-browser against staging, from the `e2e_tests` directory:
-
-`npx playwright test tests/rex-test/tabbing.behaviorspec.ts --project="Desktop Chrome"`
-
-Point it at another environment with `URL`. Use this to try a change before it reaches staging:
-
-* A local dev server (`yarn start` in the repo root, which serves HTTPS on port 3000; wait for
-  "Compiled" before running): `URL=https://localhost:3000 npx playwright test ...`. Use `localhost`
-  rather than the network address `yarn start` prints, which may refuse connections.
-* A review app for a pull request: `URL=https://<review-app>.herokuapp.com npx playwright test ...`
-
-The specs sign up a throwaway `restmail.net` account, so the environment needs accounts and
-highlights, as every full REX environment has. The specs have only been run in the Desktop Chrome
-project. Desktop Firefox is configured in `playwright.config.ts` but has not been checked, and tab
-order can differ between browsers. The mobile and tablet projects (Pixel 5, iPhone 12, iPad Pro 11
-landscape) skip them because they depend on desktop-only controls, and there is no desktop WebKit
-project.
+The tests always use a 1920×1080 desktop window, because they click controls that REX hides on
+phones and tablets. The tests start their own browsers, so `pytest-playwright`'s `page` fixture and
+its `--device`, `--video`, `--tracing` and `--screenshot` options have no effect on them.
