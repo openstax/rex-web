@@ -1,6 +1,7 @@
 import pytest
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
+from playwright.async_api import expect
 
 
 @pytest.mark.asyncio
@@ -23,10 +24,9 @@ async def test_highlight_box_save_note(
     await home.select_text()
     await home.double_click_text()
 
-    # NOTE!!! For now infobox needs to be clicked twice to have the edit highlight box open
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     await home.click_highlight_box_note_field()
 
@@ -57,7 +57,8 @@ async def test_overlapping_highlights(
     await chrome_page.goto(f"{base_url}/books/{book_slug}/pages/{page_slug}")
     home = HomeRex(chrome_page)
 
-    # THEN: Book page opens, a highlight exists and adding another highlight brings up an overlapping warning message
+    # THEN: Book page opens, a highlight exists and adding another highlight
+    # brings up an overlapping warning message
     await chrome_page.keyboard.press("Escape")
 
     await home.select_text()
@@ -71,7 +72,6 @@ async def test_overlapping_highlights(
     )
 
     # THEN: Delete the created highlight
-
     await home.click_highlights_option()
     await home.click_highlights_option_page_menu()
 
@@ -106,7 +106,7 @@ async def test_highlight_box_note_colors(
 
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     await home.click_highlight_box_purple_color()
 
@@ -136,7 +136,6 @@ async def test_highlight_box_note_colors(
     assert await home.highlights_option_text_color_check_green.is_visible()
 
     # THEN: Delete the created highlight
-
     await chrome_page.keyboard.press("Escape")
 
     await home.click_highlights_option_page_menu()

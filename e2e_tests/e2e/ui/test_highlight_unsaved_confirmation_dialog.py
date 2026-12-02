@@ -1,6 +1,7 @@
 import pytest
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
+from playwright.async_api import expect
 
 
 @pytest.mark.asyncio
@@ -18,21 +19,19 @@ async def test_highlight_unsaved_confirmation_dialog(
     home = HomeRex(chrome_page)
 
     # THEN: Book page opens, highlight box appears, note is unsaved
-
     await chrome_page.keyboard.press("Escape")
 
     await home.double_click_text()
 
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     await home.click_highlight_box_note_field()
 
     await home.fill_highlight_box_note_field("autotest highlight")
 
     # THEN: Click search with unsaved highlights and confirmation dialog pops up
-
     await home.click_search()
 
     await home.fill_search_field('"about the Sun (88"')
@@ -46,26 +45,22 @@ async def test_highlight_unsaved_confirmation_dialog(
     await home.click_cancel_changes_button()
 
     # THEN: Click openstax logo with unsaved highlights and confirmation dialog pops up
-
     await home.click_openstax_logo()
     assert await home.unsaved_highlight_dialog_is_visible()
     await home.click_cancel_changes_button()
 
     # THEN: Click logout with unsaved highlights and confirmation dialog pops up
-
     await home.click_logged_in_user_dropdown()
     await home.click_logout_link()
     assert await home.unsaved_highlight_dialog_is_visible()
     await home.click_cancel_changes_button()
 
     # THEN: Click Highlights option with unsaved highlights and confirmation dialog pops up
-
     await home.click_highlights_option()
     assert await home.unsaved_highlight_dialog_is_visible()
     await home.click_cancel_changes_button()
 
     # THEN: Delete existing highlight
-
     await chrome_page.keyboard.press("Escape")
 
     await home.click_highlights_option()
