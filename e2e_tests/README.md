@@ -47,8 +47,7 @@ These options come from `pytest-playwright`:
 * `--browser firefox` runs the tests in Firefox instead of Chromium. Run
   `playwright install firefox` first.
 * `--browser-channel chrome` uses an installed Google Chrome instead of Playwright's Chromium.
-* `--device "iPhone 13"` makes the test pages emulate that device instead of using the default
-  1920×1080 window. Logging in still uses the desktop window.
 
-The tests start their own browsers, so `pytest-playwright`'s `page` fixture and its `--video`,
-`--tracing` and `--screenshot` options have no effect on them.
+The tests always use a 1920×1080 desktop window, because they click controls that REX hides on
+phones and tablets. The tests start their own browsers, so `pytest-playwright`'s `page` fixture and
+its `--device`, `--video`, `--tracing` and `--screenshot` options have no effect on them.

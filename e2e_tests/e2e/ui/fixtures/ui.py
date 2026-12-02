@@ -17,14 +17,9 @@ async def launch_browser(playwright, browser_name, browser_type_launch_args):
     )
 
 
-# Browser contexts use a large desktop window unless pytest-playwright's --device option is set.
+# Browser contexts use a large desktop window, because the tests rely on desktop-only controls.
+# This is also why pytest-playwright's --device option is not supported.
 DESKTOP_CONTEXT_ARGS = {"viewport": {"width": 1920, "height": 1080}, "device_scale_factor": 1}
-
-
-def page_context_args(playwright, device):
-    """Returns the browser context settings for test pages: the device that
-    pytest-playwright's --device option names, or the large desktop window."""
-    return playwright.devices[device] if device else DESKTOP_CONTEXT_ARGS
 
 
 @pytest_asyncio.fixture
@@ -33,8 +28,6 @@ async def login_to_rex(base_url, rex_user, rex_password, browser_name, browser_t
     which can be loaded into new contexts"""
     async with async_playwright() as playwright:
         ch_browser = await launch_browser(playwright, browser_name, browser_type_launch_args)
-        # The login steps below use the desktop layout, so this context ignores --device.
-        # The saved login state still works in contexts that emulate a device.
         context = await ch_browser.new_context(**DESKTOP_CONTEXT_ARGS)
         page = await context.new_page()
 
@@ -56,7 +49,7 @@ async def login_to_rex(base_url, rex_user, rex_password, browser_name, browser_t
 
 
 @pytest_asyncio.fixture
-async def chrome_page(browser_name, browser_type_launch_args, device):
+async def chrome_page(browser_name, browser_type_launch_args):
     """Logged into rex using login_state.json created in login_to_rex"""
     async with async_playwright() as playwright:
         ch_browser = await launch_browser(playwright, browser_name, browser_type_launch_args)
@@ -69,7 +62,7 @@ async def chrome_page(browser_name, browser_type_launch_args, device):
 
             context = await ch_browser.new_context(
                 storage_state="login_state.json",
-                **page_context_args(playwright, device),
+                **DESKTOP_CONTEXT_ARGS,
             )
             page = await context.new_page()
 
@@ -84,11 +77,11 @@ async def chrome_page(browser_name, browser_type_launch_args, device):
 
 
 @pytest_asyncio.fixture
-async def chrome_page_unlogged(browser_name, browser_type_launch_args, device):
+async def chrome_page_unlogged(browser_name, browser_type_launch_args):
     """Not logged into rex"""
     async with async_playwright() as playwright:
         ch_browser = await launch_browser(playwright, browser_name, browser_type_launch_args)
-        context = await ch_browser.new_context(**page_context_args(playwright, device))
+        context = await ch_browser.new_context(**DESKTOP_CONTEXT_ARGS)
         page = await context.new_page()
         yield page
 
