@@ -1,14 +1,7 @@
-import {
-  Event,
-  HTMLAnchorElement,
-  HTMLButtonElement,
-  HTMLDetailsElement,
-  HTMLElement,
-  HTMLIFrameElement,
-} from '@openstax/types/lib.dom';
+import { Event, HTMLDetailsElement, HTMLElement } from '@openstax/types/lib.dom';
 import Cookies from 'js-cookie';
 import { findFirstAncestorOrSelf } from '../../app/domUtils';
-import { isHtmlElement, isNode, isWindow } from '../../app/guards';
+import { isHtmlElement, isNode } from '../../app/guards';
 import { UnionToIntersection } from '../../app/types';
 import { disableAnalyticsCookie } from './constants';
 
@@ -37,26 +30,6 @@ export const interactableElementEvents = [
       summary.parentElement?.tagName === 'DETAILS' ? summary.parentElement : undefined,
     match: (element: unknown): element is HTMLElement =>
       isHtmlElement(element) && element.tagName === 'SUMMARY',
-  }),
-  makeInteractableConfig({
-    events: ['click'],
-    getStateChange: (_element: HTMLAnchorElement | HTMLButtonElement) => undefined,
-    match: (element: unknown): element is HTMLAnchorElement | HTMLButtonElement =>
-      isHtmlElement(element) && ['A', 'BUTTON'].includes(element.tagName),
-  }),
-  makeInteractableConfig({
-    events: ['focus', 'blur'],
-    getState: (window: Window) => window.document.activeElement instanceof window.HTMLIFrameElement
-      ? {iframe: window.document.activeElement}
-      : {iframe: undefined},
-    getStateChange: (window: Window, state: {iframe: HTMLIFrameElement | undefined}) =>
-      window.document.activeElement === state.iframe ? 'focus-in' : 'focus-out',
-    getTarget: (window: Window, state: {iframe: HTMLIFrameElement | undefined}) =>
-      window.document.activeElement instanceof window.HTMLIFrameElement
-        ? window.document.activeElement
-        : state.iframe,
-    match: (element: unknown): element is Window => isWindow(element),
-    state: {iframe: undefined} as {iframe: HTMLIFrameElement | undefined},
   }),
 ];
 

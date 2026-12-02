@@ -1,5 +1,6 @@
 import type { HTMLInputElement } from '@openstax/types/lib.dom';
 import type { ConsentPreferences, CookieYesBannerLoadEvent, CookieYesConsentUpdateEvent } from 'cookieyes';
+import * as eventCaptureEvents from '@openstax/event-capture-client/events';
 import queryString from 'query-string';
 import React from 'react';
 import ReactDOM from 'react-dom';
@@ -22,6 +23,7 @@ import createRequestAuth from './gateways/createRequestAuth';
 import createSearchClient from './gateways/createSearchClient';
 import createUserLoader from './gateways/createUserLoader';
 import createImageCDNUtils from './gateways/createImageCDNUtils';
+import { captureEvent } from './gateways/eventCaptureClient';
 import { registerGlobalAnalytics } from './helpers/analytics';
 import { initialize } from './helpers/analytics/initialization';
 import { getConsentState } from './helpers/consentState';
@@ -244,28 +246,22 @@ getConsentState({
       window.dataLayer.push({'os.organization_id': organizationId});
     }
 
+    // The analytics helper sends its events through window.EventCapture, which it checks only once, when it loads.
+    // Giving it REX's own client means each event is sent once, by the client REX already configures.
+    window.EventCapture = {capture: captureEvent, events: eventCaptureEvents};
+
     if (isK12) {
       if (researchAgreementActive) {
-        // GTM is skipped for K12 schools, but it is what normally loads event capture,
-        // so load event capture directly for schools with a research agreement.
+        // GTM is skipped for K12 schools, but it is what normally loads the analytics helper,
+        // so load the helper directly for schools with a research agreement.
         // The user is already set by the establishState initializer.
-
-        // helper.js checks for window.EventCapture (set by standalone.umd.js) only once, when it runs,
-        // and silently skips all event capture if it is missing, so standalone.umd.js must run first.
-        // Scripts added this way run in the order they are added only when not async
         // Only production sends events to the production RAM
         const ramOrigin = config.DEPLOYED_ENV === 'openstax.org'
           ? 'https://ram.openstax.org'
           : 'https://dev.ram.sandbox.openstax.org';
-        [
-          `${ramOrigin}/quasar/standalone.umd.js`,
-          `${ramOrigin}/analytics/helper.js`,
-        ].forEach((src) => {
-          const script = document.createElement('script');
-          script.async = false;
-          script.src = src;
-          document.head.appendChild(script);
-        });
+        const script = document.createElement('script');
+        script.src = `${ramOrigin}/analytics/helper.js`;
+        document.head.appendChild(script);
       }
     } else {
       /* eslint-disable no-var, @typescript-eslint/no-non-null-assertion */
