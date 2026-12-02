@@ -9,11 +9,12 @@ import { findFirstAncestorOrSelf } from '../../../domUtils';
 import { isDefined } from '../../../guards';
 import * as selectNavigation from '../../../navigation/selectors';
 import { AppServices, AppState, Dispatch, MiddlewareAPI } from '../../../types';
-import { assertWindow, memoizeStateToProps } from '../../../utils';
+import { assertNotNull, assertWindow, memoizeStateToProps } from '../../../utils';
 import { assertDocument } from '../../../utils/browser-assertions';
 import {
   clearFocusedHighlight,
   focusHighlight,
+  migrateHighlightLocation,
 } from '../../highlights/actions';
 import CardWrapper from '../../highlights/components/CardWrapper';
 import showConfirmation from '../../highlights/components/utils/showConfirmation';
@@ -228,6 +229,13 @@ export default (
   const highlighter = createHighlighter(highlightManagerServices, appServices, intl);
   setListHighlighter(highlighter);
 
+  // The new location must point from the saved anchor, because the update only replaces the location.
+  const saveMigratedLocation = (highlight: Highlight, anchor: string) => {
+    const anchorElement = assertNotNull(highlighter.getReferenceElement(anchor), `Anchor ${anchor} is not on the page`);
+    const { locationStrategies } = highlight.serialize(anchorElement).getApiPayload(highlighter, highlight);
+    appServices.dispatch(migrateHighlightLocation({ id: highlight.id, locationStrategies }));
+  };
+
   return {
     CardList: () => {
       const [listHighlighter, setHighlighter] = React.useState<Highlighter | undefined>(highlighter);
@@ -267,7 +275,7 @@ export default (
 
       const newHighlights = getProp().highlights
         .filter(isUnknownHighlightData(highlighter))
-        .map(highlightData({ ...highlightManagerServices, highlighter }))
+        .map(highlightData({ ...highlightManagerServices, highlighter }, saveMigratedLocation))
         .filter(isDefined)
         ;
 

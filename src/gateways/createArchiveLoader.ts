@@ -6,10 +6,11 @@ import {
   ArchivePage,
   VersionedArchiveBookWithConfig,
 } from '../app/content/types';
-import { stripIdVersion } from '../app/content/utils';
+import { stripIdVersion } from '../app/content/utils/idUtils';
 import { fromRelativeUrl } from '../app/content/utils/urlUtils';
 import { ifUndefined } from '../app/fpUtils';
-import { ArchiveBookMissingError, BookNotFoundError, isNetworkError, tuple } from '../app/utils';
+import { ArchiveBookMissingError, BookNotFoundError } from '../app/errors/applicationErrors';
+import { isNetworkError, tuple } from '../app/utils';
 import { REACT_APP_ARCHIVE_URL_OVERRIDE } from '../config';
 import Sentry from '../helpers/Sentry';
 import { ensureApplicationErrorType } from '../helpers/applicationMessageError';

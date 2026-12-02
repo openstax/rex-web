@@ -9,6 +9,7 @@ import React from 'react';
 import { IntlShape } from 'react-intl';
 import { Provider } from 'react-redux';
 import renderer from 'react-test-renderer';
+import { getType } from 'typesafe-actions';
 import createIntl from '../../../../test/createIntl';
 import createTestServices from '../../../../test/createTestServices';
 import createTestStore from '../../../../test/createTestStore';
@@ -17,6 +18,7 @@ import createMockHighlight from '../../../../test/mocks/highlight';
 import { AppServices, MiddlewareAPI, Store } from '../../../types';
 import { assertWindow } from '../../../utils';
 import { assertDocument } from '../../../utils/browser-assertions';
+import { migrateHighlightLocation } from '../../highlights/actions';
 import Card from '../../highlights/components/Card';
 import CardWrapper from '../../highlights/components/CardWrapper';
 import { HighlightData, HighlightScrollTarget } from '../../highlights/types';
@@ -244,6 +246,64 @@ describe('highlightManager', () => {
     expect(fromApiResponse).toHaveBeenCalledWith(mockHighlightData);
     expect(highlight).toHaveBeenCalled();
     expect(highlight.mock.calls[0][0]).toBe(mockHighlight);
+  });
+
+  describe('highlights saved with an older location', () => {
+    const locationStrategies = [{type: 'XpathRangeSelectorV2'}];
+
+    const updateWithHighlight = (shouldMigrateLocation: boolean) => {
+      const anchorElement = window.document.createElement('div');
+      const mockHighlight = {
+        ...createMockHighlight(),
+        serialize: jest.fn(() => ({
+          getApiPayload: () => ({locationStrategies}),
+        })),
+        shouldMigrateLocation: jest.fn(() => shouldMigrateLocation),
+      };
+      const dispatch = jest.spyOn(services, 'dispatch');
+      const {update} = highlightManager(element, () => prop, services, intl);
+
+      prop.highlights = [{anchor: 'saved-anchor', id: mockHighlight.id} as HighlightData];
+      Highlighter.mock.instances[0].getReferenceElement.mockImplementation(
+        (id: string) => id === 'saved-anchor' ? anchorElement : null
+      );
+      // The highlight is not on the page until highlighter.highlight is called.
+      Highlighter.mock.instances[0].getHighlight
+        .mockReturnValueOnce(undefined)
+        .mockReturnValueOnce(undefined)
+        .mockReturnValue(mockHighlight);
+      fromApiResponse.mockReturnValue(mockHighlight);
+
+      update(prevProp);
+
+      return {anchorElement, dispatch, mockHighlight};
+    };
+
+    it('saves the new location when the older one finds the saved content', () => {
+      const {dispatch, mockHighlight} = updateWithHighlight(true);
+
+      expect(dispatch).toHaveBeenCalledWith(migrateHighlightLocation({id: mockHighlight.id, locationStrategies}));
+    });
+
+    it('serializes the new location from the saved anchor', () => {
+      const {anchorElement, mockHighlight} = updateWithHighlight(true);
+
+      expect(mockHighlight.serialize).toHaveBeenCalledWith(anchorElement);
+    });
+
+    it('checks the older location before the highlight is on the page', () => {
+      const {mockHighlight} = updateWithHighlight(true);
+      const highlight = Highlighter.mock.instances[0].highlight;
+
+      expect(mockHighlight.shouldMigrateLocation.mock.invocationCallOrder[0])
+        .toBeLessThan(highlight.mock.invocationCallOrder[0]);
+    });
+
+    it('does not save a location when the older one does not find the saved content', () => {
+      const {dispatch} = updateWithHighlight(false);
+
+      expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({type: getType(migrateHighlightLocation)}));
+    });
   });
 
   it('erases highlights', () => {

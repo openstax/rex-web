@@ -37,6 +37,10 @@ export const updateHighlight = createStandardAction('Content/Highlights/update')
   locationFilterId: string,
   pageId: string,
 }>();
+export const migrateHighlightLocation = createStandardAction('Content/Highlights/migrateLocation')<{
+  id: string,
+  locationStrategies: HighlightData['locationStrategies'],
+}>();
 export const receiveHighlights = createStandardAction(
   'Content/Highlights/receive'
 )<{highlights: HighlightData[], pageId: string}>();
