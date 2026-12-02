@@ -31,7 +31,6 @@ export {
   disableContentTabbingHandler,
   useDisableContentTabbing,
   useFocusElement,
-  useFocusHighlight,
 } from './focusUtils';
 
 export {
