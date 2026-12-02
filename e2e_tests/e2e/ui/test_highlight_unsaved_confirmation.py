@@ -1,6 +1,7 @@
 import pytest
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
+from playwright.async_api import expect
 
 
 @pytest.mark.asyncio
@@ -18,7 +19,6 @@ async def test_highlight_unsaved_confirmation_on_chapter_change(
     home = HomeRex(chrome_page)
 
     # THEN: Book page opens, highlight box appears, note is saved
-
     await chrome_page.keyboard.press("Escape")
 
     await home.double_click_text()
@@ -27,14 +27,13 @@ async def test_highlight_unsaved_confirmation_on_chapter_change(
 
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     await home.fill_highlight_box_note_field("autotest highlight")
 
     await home.click_new_chapter()
 
     # THEN: Click another chapter with unsaved highlights and confirmation dialog pops up
-
     assert await home.unsaved_highlight_dialog_is_visible()
     assert await home.unsaved_highlight_dialog_discard_button_is_visible()
     assert await home.unsaved_highlight_dialog_cancel_button_is_visible()
@@ -63,7 +62,6 @@ async def test_highlight_unsaved_confirmation_on_chapter_change(
     assert "Ideas for the Origin of the Moon" in await chrome_page.content()
 
     # THEN: Delete any existing highlights
-
     await home.click_highlights_option()
     await home.click_highlights_option_page_menu()
 
@@ -85,7 +83,6 @@ async def test_highlight_unsaved_confirmation_on_previous_next_page_change(
     home = HomeRex(chrome_page)
 
     # THEN: Book page opens, highlight box appears, note is saved
-
     await chrome_page.keyboard.press("Escape")
 
     await home.double_click_text()
@@ -94,12 +91,12 @@ async def test_highlight_unsaved_confirmation_on_previous_next_page_change(
 
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     await home.fill_highlight_box_note_field("autotest highlight")
 
-    # THEN: Click next page, then click previous page link with unsaved highlights and confirmation dialog pops up
-
+    # THEN: Click next page, then click previous page link with unsaved highlights
+    # and confirmation dialog pops up
     await home.click_content_page_next_link()
 
     assert await home.unsaved_highlight_dialog_is_visible()
@@ -125,7 +122,6 @@ async def test_highlight_unsaved_confirmation_on_previous_next_page_change(
     assert await home.small_highlighted_note_box_is_visible()
 
     # THEN: Delete any existing highlights
-
     await home.click_highlights_option()
     await home.click_highlights_option_page_menu()
 
@@ -147,7 +143,6 @@ async def test_highlight_unsaved_confirmation_on_small_highlight_dialog(
     home = HomeRex(chrome_page)
 
     # THEN: Book page opens, highlight box appears, note is saved
-
     await chrome_page.keyboard.press("Escape")
 
     await home.double_click_text()
@@ -156,7 +151,9 @@ async def test_highlight_unsaved_confirmation_on_small_highlight_dialog(
 
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
+
+    await home.click_highlight_box_note_field()
 
     await home.fill_highlight_box_note_field("autotest highlight")
 
@@ -164,10 +161,12 @@ async def test_highlight_unsaved_confirmation_on_small_highlight_dialog(
 
     assert home.small_highlighted_note_box_is_visible
 
-    # THEN: Click next page, then click previous page link with unsaved highlights and confirmation dialog pops up
-
+    # THEN: Click next page, then click previous page link
+    # with unsaved highlights and confirmation dialog pops up
     await home.click_small_highlight_box_dropdown()
     await home.click_small_highlight_box_edit_button()
+
+    await home.click_highlight_box_note_field()
 
     await home.fill_highlight_box_note_field("autotest highlight-2")
 
@@ -199,10 +198,9 @@ async def test_highlight_unsaved_confirmation_on_small_highlight_dialog(
 
     await home.click_astronomy_book_chapter93()
 
-    assert not await home.highlight_box_is_visible()
+    await expect(home.highlight_box).not_to_be_visible()
 
     # THEN: Delete any existing highlights
-
     await home.click_highlights_option()
     await home.click_highlights_option_page_menu()
 

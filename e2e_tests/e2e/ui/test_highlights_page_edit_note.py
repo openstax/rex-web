@@ -1,6 +1,7 @@
 import pytest
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
+from playwright.async_api import expect
 
 
 @pytest.mark.asyncio
@@ -18,7 +19,6 @@ async def test_highlights_page_unlogged(
     home = HomeRex(chrome_page_unlogged)
 
     # THEN: Book page opens, highlight box appears and note can be edited
-
     await chrome_page_unlogged.keyboard.press("Escape")
 
     await home.click_highlights_option()
@@ -59,7 +59,6 @@ async def test_highlights_page_edit_note(chrome_page, base_url, book_slug, page_
     home = HomeRex(chrome_page)
 
     # THEN: Book page opens, highlight box appears and note can be edited
-
     await chrome_page.keyboard.press("Escape")
 
     await home.select_text()
@@ -67,7 +66,7 @@ async def test_highlights_page_edit_note(chrome_page, base_url, book_slug, page_
 
     await home.oneclick_highlight_infobox()
 
-    assert await home.highlight_box_is_visible()
+    await expect(home.highlight_box).to_be_visible()
 
     await home.click_highlight_box_note_field()
 
@@ -106,7 +105,6 @@ async def test_highlights_page_edit_note(chrome_page, base_url, book_slug, page_
     await chrome_page.keyboard.press("Escape")
 
     # THEN: Delete the created highlight
-
     await home.click_highlights_option()
     await home.click_highlights_option_page_menu()
 
