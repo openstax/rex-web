@@ -4,7 +4,10 @@
  * This file serves as a barrel export for React utility hooks and functions.
  * The utilities have been organized into focused modules by responsibility:
  *
- * - focusUtils.ts - Focus management and tab navigation
+ * - focusUtils.ts - Tab trapping and disabling tabbing behind modals
+ * - focusElement.ts - Moving focus to an element
+ * - selectionPreservation.ts - Keeping the text selection while focus moves
+ * - useFocusWithin.ts - Focus-in and focus-out hooks
  * - tabbable.ts - Which elements can take Tab focus
  * - keyboardUtils.ts - Keyboard event handling and shortcuts
  * - mediaQueryUtils.ts - Media queries and responsive design
@@ -21,17 +24,17 @@ import { assertDefined } from '../utils';
 
 // Re-export all focus-related utilities
 export {
-  useDrawFocus,
   createTrapTab,
   useTrapTabNavigation,
-  withSelectionPreserved,
-  onFocusInOrOutHandler,
-  useFocusLost,
-  useFocusIn,
   disableContentTabbingHandler,
   useDisableContentTabbing,
-  useFocusElement,
 } from './focusUtils';
+
+export { useDrawFocus, useFocusElement } from './focusElement';
+
+export { withSelectionPreserved } from './selectionPreservation';
+
+export { onFocusInOrOutHandler, useFocusLost, useFocusIn } from './useFocusWithin';
 
 export {
   focusableItemQuery,

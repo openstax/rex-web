@@ -1,6 +1,6 @@
 import React from 'react';
 import renderer from 'react-test-renderer';
-import * as focusUtils from '../reactUtils/focusUtils';
+import * as focusUtils from '../reactUtils/useFocusWithin';
 import * as keyboardUtils from '../reactUtils/keyboardUtils';
 import TestContainer from '../../test/TestContainer';
 import Dropdown, { DropdownItem, DropdownList, callOrRefocus } from './Dropdown';
