@@ -103,14 +103,9 @@ describe('setHead hook', () => {
   });
 
   describe('content metadata for analytics', () => {
-    let push: jest.SpyInstance;
-
     beforeEach(() => {
-      push = jest.spyOn(assertWindow().dataLayer, 'push');
-    });
-
-    afterEach(() => {
-      push.mockRestore();
+      // the test setup shares one dataLayer between tests
+      assertWindow().dataLayer = [];
     });
 
     it('pushes the book and page', async() => {
@@ -119,7 +114,7 @@ describe('setHead hook', () => {
 
       await hook(receivePage({ ...page, references: [] }));
 
-      expect(push).toHaveBeenCalledWith({'os.content_metadata': {
+      expect(assertWindow().dataLayer).toContainEqual({'os.content_metadata': {
         contentId: page.id,
         contentIndex: getPageIndex(combinedBook.tree, page.id),
         contentVersion: combinedBook.contentVersion,
@@ -133,7 +128,7 @@ describe('setHead hook', () => {
 
       await hook(receivePage({ ...page, references: [] }));
 
-      expect(push).toHaveBeenCalledWith({'os.content_metadata': null});
+      expect(assertWindow().dataLayer).toContainEqual({'os.content_metadata': null});
     });
   });
 

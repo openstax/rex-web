@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 import { useServices } from '../../app/context/Services';
 import { findFirstAncestorOrSelfOfType } from '../../app/domUtils';
-import { Store } from '../../app/types';
+import { AppState, Store } from '../../app/types';
 import * as eventCaptureClient from '../../gateways/eventCaptureClient';
 import googleAnalyticsClient from '../../gateways/googleAnalyticsClient';
 import { events } from './bindEvents';
@@ -63,7 +63,7 @@ export const useAnalyticsEvent = <T extends keyof typeof events>(eventType: T) =
   // but the returned function has the correct args so whatever
   const services = useServices();
   const event = services.analytics[eventType];
-  const data = useSelector(event.selector);
+  const data = useSelector(event.selector as (state: AppState) => unknown);
 
   type E = typeof services['analytics'][T];
   type RemainingArgumentTypes = E['track'] extends (
