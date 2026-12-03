@@ -1,6 +1,6 @@
 import React from 'react';
 import renderer from 'react-test-renderer';
-import * as focusUtils from '../reactUtils/useFocusWithin';
+import * as useFocusWithin from '../reactUtils/useFocusWithin';
 import * as keyboardUtils from '../reactUtils/keyboardUtils';
 import TestContainer from '../../test/TestContainer';
 import Dropdown, { DropdownItem, DropdownList, callOrRefocus } from './Dropdown';
@@ -53,7 +53,7 @@ describe('Dropdown', () => {
   });
 
   it('tab hidden closes on focus lost', () => {
-    const useFocusLost = jest.spyOn(focusUtils, 'useFocusLost');
+    const useFocusLost = jest.spyOn(useFocusWithin, 'useFocusLost');
 
     const component = renderer.create(<TestContainer>
       <Dropdown transparentTab={false} toggle={<button>show more</button>}>
