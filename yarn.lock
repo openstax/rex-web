@@ -5289,9 +5289,9 @@
   dependencies:
     uuid "^8.3.2"
 
-"@openstax/highlighter@https://github.com/openstax/highlighter#v1.18.0":
-  version "1.18.0"
-  resolved "https://github.com/openstax/highlighter#6d6e6f7254b8ab263277fb3db604e2eaa4ccada4"
+"@openstax/highlighter@https://github.com/openstax/highlighter#v1.18.1":
+  version "1.18.1"
+  resolved "https://github.com/openstax/highlighter#3b92b7889f0ee6014ed89e183fbb3bec0d442bc6"
   dependencies:
     "@openstax/highlights-client" "0.3.0"
     change-case "^4.0.0"
