@@ -6,6 +6,7 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import Loadable from 'react-loadable';
 import createApp from './app';
+import { pushContentMetadata } from './app/content/hooks/pushContentMetadata';
 import { onPageFocusChange } from './app/domUtils';
 import * as selectHead from './app/head/selectors';
 import createIntl from './app/messages/createIntl';
@@ -88,6 +89,7 @@ if (window.__PRELOADED_STATE__) {
   // content isn't received in a preloaded state its in the state already,
   // so trigger it here
   window.dataLayer.push({ contentTags: selectHead.contentTags(app.store.getState()) });
+  pushContentMetadata(app.store.getState());
 
   Loadable.preloadReady()
     .then(() => {

@@ -7,13 +7,13 @@ import { assertWindow } from '../../utils/browser-assertions';
 import { receiveBook, receivePage, receivePageNotFoundId } from '../actions';
 import { formatBookData } from '../utils';
 import { getPageIndex } from '../utils/archiveTreeUtils';
-import pushContentMetadata from './pushContentMetadata';
+import pushContentMetadataBody from './pushContentMetadata';
 
 const combinedBook = formatBookData(book, mockCmsBook);
 
 describe('pushContentMetadata hook', () => {
   let store: Store;
-  let hook: ReturnType<typeof pushContentMetadata>;
+  let hook: ReturnType<typeof pushContentMetadataBody>;
 
   beforeEach(() => {
     // the test setup shares one dataLayer between tests
@@ -25,7 +25,7 @@ describe('pushContentMetadata hook', () => {
       dispatch: store.dispatch,
       getState: store.getState,
     };
-    hook = pushContentMetadata(helpers);
+    hook = pushContentMetadataBody(helpers);
   });
 
   it('pushes the book and page when a page is received', () => {
