@@ -1,15 +1,17 @@
 import { Highlight } from '@openstax/highlighter';
 import { HighlightColorEnum } from '@openstax/highlighter/dist/api';
-import { HTMLElement } from '@openstax/types/lib.dom';
+import { HTMLElement, HTMLTextAreaElement } from '@openstax/types/lib.dom';
 import React from 'react';
 import ReactDOM from 'react-dom';
-import { act } from 'react-dom/test-utils';
+import { act, Simulate } from 'react-dom/test-utils';
 import createTestStore from '../../../../test/createTestStore';
 import { book, page } from '../../../../test/mocks/archiveLoader';
 import createMockHighlight from '../../../../test/mocks/highlight';
 import { mockCmsBook } from '../../../../test/mocks/osWebLoader';
 import { testAccountsUser } from '../../../../test/mocks/userLoader';
 import TestContainer from '../../../../test/TestContainer';
+import { dispatchKeyDownEvent } from '../../../../test/reactutils';
+import OnEsc from '../../../components/OnEsc';
 import { receiveUser } from '../../../auth/actions';
 import { formatUser } from '../../../auth/utils';
 import { ConfirmationToastProvider } from '../../components/ConfirmationToast';
@@ -91,6 +93,7 @@ describe('Card views', () => {
       ReactDOM.render(
         <TestContainer store={store}>
           <ConfirmationToastProvider>
+            <OnEsc />
             <Card
               blur={jest.fn()}
               highlight={highlight as unknown as Highlight}
@@ -178,6 +181,44 @@ describe('Card views', () => {
       (container.querySelector('[data-testid="cancel"]') as HTMLElement | null)?.click();
     });
     expect(viewOf(container)).toBe('note');
+  });
+
+  it('Escape on the delete confirmation closes it and returns focus to the note being edited', () => {
+    render({ data: { annotation: 'adsf', color: style }, active: true, loggedIn: true });
+    chooseEdit();
+
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+    textarea.value = '';
+    act(() => { Simulate.change(textarea); });
+    act(() => {
+      (container.querySelector('[data-testid="save"]') as HTMLElement | null)?.click();
+    });
+    expect(container.querySelector('[data-testid="confirm-delete"]')).not.toBeNull();
+
+    act(() => { dispatchKeyDownEvent({ key: 'Escape' }); });
+
+    expect(container.querySelector('[data-testid="confirm-delete"]')).toBeNull();
+    expect(viewOf(container)).toBe('editor');
+    expect(textarea.value).toBe('adsf');
+    expect(assertDocument().activeElement).toBe(textarea);
+  });
+
+  it('Cancel on the delete confirmation returns focus to the note being edited', () => {
+    render({ data: { annotation: 'adsf', color: style }, active: true, loggedIn: true });
+    chooseEdit();
+
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+    textarea.value = '';
+    act(() => { Simulate.change(textarea); });
+    act(() => {
+      (container.querySelector('[data-testid="save"]') as HTMLElement | null)?.click();
+    });
+    act(() => {
+      (container.querySelector('[data-testid="confirm-delete"] [data-testid="cancel"]') as HTMLElement | null)?.click();
+    });
+
+    expect(container.querySelector('[data-testid="confirm-delete"]')).toBeNull();
+    expect(assertDocument().activeElement).toBe(textarea);
   });
 
   it('shows the note again when the highlight loses focus while it is being edited', () => {
