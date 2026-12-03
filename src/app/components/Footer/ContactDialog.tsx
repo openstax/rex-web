@@ -51,6 +51,7 @@ function OpenContactDialog({
       onModalClose={close}
       heading='i18n:footer:column1:contact-us'
       closeButtonRef={closeButtonRef}
+      headingId='contact-dialog-title'
     >
       <iframe id='contact-us' title='contact-us' src={contactFormUrl} />
     </Modal>

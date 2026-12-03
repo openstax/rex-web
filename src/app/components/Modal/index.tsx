@@ -8,6 +8,8 @@ interface PropTypes {
   heading: string;
   className?: string;
   closeButtonRef?: React.Ref<HTMLButtonElement>;
+  /** Makes the modal a dialog named by its heading. Give it a value that is unique on the page. */
+  headingId?: string;
 }
 
 const Modal = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PropTypes>>(function Modal({
@@ -15,17 +17,22 @@ const Modal = React.forwardRef<HTMLDivElement, React.PropsWithChildren<PropTypes
   heading,
   onModalClose,
   closeButtonRef,
+  headingId,
   children,
 }, ref) {
   const intl = useIntl();
   return (
-    <Styled.ModalWrapper ref={ref} className={className}>
+    <Styled.ModalWrapper
+      ref={ref}
+      className={className}
+      {...(headingId ? { 'role': 'dialog', 'aria-modal': true, 'aria-labelledby': headingId } : {})}
+    >
       <Styled.CardWrapper>
         <Styled.Card>
           <Styled.Header>
             <FormattedMessage id={heading}>
               {(message) => (
-                <Styled.Heading>
+                <Styled.Heading id={headingId}>
                   {message}
                 </Styled.Heading>
               )}

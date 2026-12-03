@@ -55,6 +55,14 @@ describe('ContactDialog keyboard behavior', () => {
     expect(onEscCallbacks.length).toBe(0);
   });
 
+  it('is a modal dialog named by its heading', () => {
+    render(true);
+
+    const dialog = assertDocument().querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(assertDocument().getElementById(dialog.getAttribute('aria-labelledby')!)!.tagName).toBe('H1');
+  });
+
   it('focuses the close button when it opens', () => {
     render(true);
 
