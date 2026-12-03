@@ -84,6 +84,8 @@ const EditCard = React.forwardRef<HTMLElement, EditCardProps>((props, ref) => {
   );
 });
 
+type EditMode = 'viewing' | 'editing' | 'confirmingDelete';
+
 type ActiveEditCardProps = EditCardProps & {
   element: React.RefObject<HTMLElement>;
   isNewSelection: boolean;
@@ -112,35 +114,37 @@ function ActiveEditCard({
 }: ActiveEditCardProps) {
   const savedAnnotation = data?.annotation ?? '';
   const [pendingAnnotation, setPendingAnnotation] = React.useState<string>(savedAnnotation);
-  const [editingAnnotation, setEditing] = React.useState(Boolean(savedAnnotation));
-  const [confirmingDelete, setConfirmingDelete] = React.useState<boolean>(false);
+  const [mode, setMode] = React.useState<EditMode>(savedAnnotation ? 'editing' : 'viewing');
+  const editingAnnotation = mode === 'editing';
 
   const resetAnnotation = React.useCallback(() => {
     setPendingAnnotation(savedAnnotation);
   }, [savedAnnotation]);
 
-  const onAnnotationChange = React.useCallback(
-    (newValue: string) => {
-      const unsaved = newValue !== savedAnnotation;
+  const onAnnotationChange = React.useCallback((newValue: string) => {
+    setPendingAnnotation(newValue);
+    setMode('editing');
+  }, []);
 
-      setPendingAnnotation(newValue);
-      if (unsaved !== hasUnsavedHighlight) {
-        setAnnotationChangesPending(unsaved);
-      }
-      setEditing(true);
-    },
-    [savedAnnotation, hasUnsavedHighlight, setAnnotationChangesPending]
-  );
+  // The store's unsaved flag follows the draft. It is written only when the draft changes, so
+  // other writers (focus changes, the discard dialog) are not overridden.
+  const unsaved = pendingAnnotation !== savedAnnotation;
+  const syncedUnsaved = React.useRef(false);
+  React.useEffect(() => {
+    if (unsaved !== syncedUnsaved.current) {
+      syncedUnsaved.current = unsaved;
+      setAnnotationChangesPending(unsaved);
+    }
+  }, [unsaved, setAnnotationChangesPending]);
 
   // Esc in an emptied textarea (Note) and cancelEditing both announce hideCardEvent. The card
   // leaves edit mode, which for an annotated highlight collapses it to its note display, so Tab
   // continues past it.
   const leaveEditing = React.useCallback(() => {
     resetAnnotation();
-    setAnnotationChangesPending(false);
-    setEditing(false);
+    setMode('viewing');
     onCancel();
-  }, [resetAnnotation, setAnnotationChangesPending, onCancel]);
+  }, [resetAnnotation, onCancel]);
 
   React.useEffect(() => {
     const document = assertDocument();
@@ -236,11 +240,11 @@ function ActiveEditCard({
       const definedData = assertDefined(data, 'Can\'t save a note on a highlight that doesn\'t exist');
 
       e.preventDefault();
-      setEditing(false);
 
       if (pendingAnnotation === '' && definedData.annotation) {
-        setConfirmingDelete(true);
+        setMode('confirmingDelete');
       } else {
+        setMode('viewing');
         saveAnnotation(definedData);
       }
     },
@@ -285,7 +289,7 @@ function ActiveEditCard({
         </ButtonGroup>
       )}
 
-      {confirmingDelete && data && (
+      {mode === 'confirmingDelete' && data && (
         <Confirmation
           data-testid='confirm-delete'
           data-analytics-region='highlighting-delete-note'
@@ -293,16 +297,18 @@ function ActiveEditCard({
           confirmMessage='i18n:highlighting:button:delete'
           onConfirm={() => {
             // use raw to avoid announcing "highlight saved" before "highlight deleted"
+            setMode('viewing');
             rawSaveAnnotation(data);
             showToast({
               message: intl.formatMessage({ id: 'i18n:highlighting:toast:note-delete' }),
             });
           }}
           onCancel={() => {
-            setEditing(true);
+            setMode('editing');
             resetAnnotation();
+            // The confirmation had focus; without this it falls to <body> when it unmounts.
+            annotationEditorRef.current?.focus();
           }}
-          always={() => setConfirmingDelete(false)}
         />
       )}
     </div>
