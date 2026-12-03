@@ -4,11 +4,8 @@ import { HTMLElement } from '@openstax/types/lib.dom';
 
 interface UseModalFocusManagementOptions {
   modalId: string;
-  isOpen: boolean;
-}
-
-interface UseModalFocusManagementReturn {
-  closeButtonRef: (element: HTMLElement | null) => void;
+  /** Pass `false` while a modal that stays mounted is closed. Defaults to `true`, for a modal that only mounts when open. */
+  isOpen?: boolean;
 }
 
 function closeButtonRef(element: HTMLElement | null) {
@@ -16,59 +13,29 @@ function closeButtonRef(element: HTMLElement | null) {
 }
 
 /**
- * Custom hook for managing focus in modal components.
- *
- * Implements WCAG-compliant focus management:
- * - Focuses the close button when modal opens
- * - Restores focus to the opening button when modal closes
- *
- * @param modalId - Unique identifier for the modal (used with focusManager)
- * @param isOpen - Boolean indicating whether the modal is currently open
- * @returns Object containing closeButtonRef callback for the close button
+ * Focus management for a modal, following WCAG:
+ * - `closeButtonRef` focuses the close button when it mounts.
+ * - When the modal closes or unmounts, focus returns to the element that opened it. The opener
+ *   is the element recorded by `captureOpeningElement(modalId)`.
  */
 export const useModalFocusManagement = ({
   modalId,
-  isOpen,
-}: UseModalFocusManagementOptions): UseModalFocusManagementReturn => {
-  const openingElementRef = React.useRef<HTMLElement | null>(null);
-
+  isOpen = true,
+}: UseModalFocusManagementOptions) => {
   React.useLayoutEffect(() => {
-    if (isOpen) {
-      openingElementRef.current = getOpeningElement(modalId);
-    } else if (openingElementRef.current) {
-      openingElementRef.current.focus();
-      clearOpeningElement(modalId);
-      openingElementRef.current = null;
+    if (!isOpen) {
+      return undefined;
     }
-  }, [isOpen, modalId]);
 
-  return { closeButtonRef };
-};
-
-/**
- * Custom hook for managing focus in modals that only mount when open.
- *
- * Similar to useModalFocusManagement but optimized for components that
- * unmount when closed (like HighlightsPopUp).
- *
- * @param modalId - Unique identifier for the modal (used with focusManager)
- * @returns Object containing closeButtonRef callback for the close button
- */
-export const useModalFocusManagementUnmounting = (
-  modalId: string
-): UseModalFocusManagementReturn => {
-  const openingElementRef = React.useRef<HTMLElement | null>(null);
-
-  React.useLayoutEffect(() => {
-    openingElementRef.current = getOpeningElement(modalId);
+    const openingElement = getOpeningElement(modalId);
 
     return () => {
-      if (openingElementRef.current) {
-        openingElementRef.current.focus();
+      if (openingElement) {
+        openingElement.focus();
         clearOpeningElement(modalId);
       }
     };
-  }, [modalId]);
+  }, [isOpen, modalId]);
 
   return { closeButtonRef };
 };

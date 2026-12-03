@@ -1,6 +1,5 @@
-import { HTMLElement } from '@openstax/types/lib.dom';
 import React from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { FormattedMessage } from 'react-intl';
 import { connect, useSelector } from 'react-redux';
 import notLoggedImage1 from '../../../../assets/My_Highlights_page_empty_1_360x256.png';
 import notLoggedImage1Retina from '../../../../assets/My_Highlights_page_empty_1_720x512.png';
@@ -9,14 +8,10 @@ import notLoggedImage2Retina from '../../../../assets/My_Highlights_page_empty_2
 import { useAnalyticsEvent } from '../../../../helpers/analytics';
 import * as authSelect from '../../../auth/selectors';
 import { User } from '../../../auth/types';
-import { useOnEsc, useTrapTabNavigation } from '../../../reactUtils';
 import theme from '../../../theme';
 import { AppState, Dispatch } from '../../../types';
-import { useModalFocusManagementUnmounting } from '../../hooks/useModalFocusManagement';
-import Modal from '../../components/Modal';
-import { bookTheme } from '../../selectors';
-import { CloseIcon, CloseIconWrapper, Header, PopupBody } from '../../styles/PopupStyles';
-import { BookWithOSWebData } from '../../types';
+import PopupDialog, { PopupCloseMethod } from '../../components/PopupDialog';
+import { PopupBody } from '../../styles/PopupStyles';
 import { closeMyHighlights as closeMyHighlightsAction } from '../actions';
 import * as selectors from '../selectors';
 import * as Styled from './HighlightStyles';
@@ -87,59 +82,35 @@ const LoginForHighlights = () => {
 
 interface Props {
   myHighlightsOpen: boolean;
-  bookTheme: BookWithOSWebData['theme'];
   closeMyHighlights: () => void;
   user?: User;
   loggedOut: boolean;
 }
 
-function useCloseAndTrack(closeFn: () => void) {
-    const trackOpenCloseMH = useAnalyticsEvent('openCloseMH');
+const HighlightsPopUp = ({ closeMyHighlights, user }: Omit<Props, 'myHighlightsOpen'>) => {
+  const trackOpenCloseMH = useAnalyticsEvent('openCloseMH');
 
-    return React.useCallback((method: string) => () => {
-    closeFn();
+  const close = React.useCallback((method: PopupCloseMethod) => {
+    closeMyHighlights();
     trackOpenCloseMH(method);
-  }, [closeFn, trackOpenCloseMH]);
-}
+  }, [closeMyHighlights, trackOpenCloseMH]);
 
-const HighlightsPopUp = ({ closeMyHighlights, ...props }: Omit<Props, 'myHighlightsOpen'>) => {
-  const popUpRef = React.useRef<HTMLElement>(null);
-  const intl = useIntl();
-  const closeAndTrack = useCloseAndTrack(closeMyHighlights);
-  const { closeButtonRef } = useModalFocusManagementUnmounting('highlights');
-
-  useOnEsc(true, closeAndTrack('esc'));
-  useTrapTabNavigation(popUpRef);
-
-  return <Modal
-    ref={popUpRef}
-    tabIndex={-1}
-    data-testid='highlights-popup-wrapper'
-    scrollLockProps={{
-      mediumScreensOnly: false,
-      onClick: closeAndTrack('overlay'),
-      overlay: true,
-      zIndex: theme.zIndex.highlightSummaryPopup,
-    }}
+  return <PopupDialog
+    modalId='highlights'
+    heading='i18n:toolbar:highlights:popup:heading'
+    closeLabel='i18n:toolbar:highlights:popup:close-button:aria-label'
+    closeAnalyticsLabel='Close My Highlights'
+    closeTestId='close-highlights-popup'
+    testId='highlights-popup-wrapper'
+    zIndex={theme.zIndex.highlightSummaryPopup}
+    onClose={close}
   >
-    <Header colorSchema={props.bookTheme}>
-      <CloseIconWrapper
-        ref={closeButtonRef}
-        data-testid='close-highlights-popup'
-        aria-label={intl.formatMessage({id: 'i18n:toolbar:highlights:popup:close-button:aria-label'})}
-        data-analytics-label='Close My Highlights'
-        onClick={closeAndTrack('button')}
-      >
-        <CloseIcon colorSchema={props.bookTheme}/>
-      </CloseIconWrapper>
-      <h1 id='modal-title'>
-        <FormattedMessage id='i18n:toolbar:highlights:popup:heading' />
-      </h1>
-    </Header>
-    {props.user ? <ShowMyHighlights topElRef={popUpRef} /> : <LoginForHighlights />}
-    <HighlightsHelpInfo />
-    <ModalToastAnnouncer />
-  </Modal>;
+    {(popUpRef) => <>
+      {user ? <ShowMyHighlights topElRef={popUpRef} /> : <LoginForHighlights />}
+      <HighlightsHelpInfo />
+      <ModalToastAnnouncer />
+    </>}
+  </PopupDialog>;
 };
 
 function MaybeHighlightsPopUp({myHighlightsOpen, ...props}: Props) {
@@ -152,7 +123,6 @@ function MaybeHighlightsPopUp({myHighlightsOpen, ...props}: Props) {
 
 export default connect(
   (state: AppState) => ({
-    bookTheme: bookTheme(state),
     loggedOut: authSelect.loggedOut(state),
     myHighlightsOpen: selectors.myHighlightsOpen(state),
     user: authSelect.user(state),
