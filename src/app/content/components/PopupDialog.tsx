@@ -2,8 +2,7 @@ import { HTMLElement } from '@openstax/types/lib.dom';
 import React from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
-import { useOnEsc, useTrapTabNavigation } from '../../reactUtils';
-import { useModalFocusManagement } from '../hooks/useModalFocusManagement';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import { bookTheme as bookThemeSelector } from '../selectors';
 import { CloseIcon, CloseIconWrapper, Header } from '../styles/PopupStyles';
 import Modal from './Modal';
@@ -52,18 +51,8 @@ export default function PopupDialog({
 }: PopupDialogProps) {
   const intl = useIntl();
   const bookTheme = useSelector(bookThemeSelector);
-  const popUpRef = React.useRef<HTMLElement>(null);
-  const { closeButtonRef } = useModalFocusManagement({ modalId });
-
   const closeOnEsc = React.useCallback(() => onClose('esc'), [onClose]);
-  useOnEsc(true, closeOnEsc);
-  useTrapTabNavigation(popUpRef);
-
-  React.useEffect(() => {
-    if (initialFocus === 'dialog') {
-      popUpRef.current?.focus();
-    }
-  }, [initialFocus]);
+  const { modalRef: popUpRef, closeButtonRef } = useModalBehavior({ modalId, onEsc: closeOnEsc, initialFocus });
 
   return <Modal
     ref={popUpRef}
@@ -79,7 +68,7 @@ export default function PopupDialog({
   >
     <Header colorSchema={bookTheme}>
       <CloseIconWrapper
-        ref={initialFocus === 'closeButton' ? closeButtonRef : undefined}
+        ref={closeButtonRef}
         data-testid={closeTestId}
         aria-label={intl.formatMessage({ id: closeLabel })}
         data-analytics-label={closeAnalyticsLabel}
