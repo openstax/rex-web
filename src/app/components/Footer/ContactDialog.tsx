@@ -1,7 +1,7 @@
 import React from 'react';
 import classNames from 'classnames';
 import { MessageEvent } from '@openstax/types/lib.dom';
-import { useModalFocusManagement } from '../../content/hooks/useModalFocusManagement';
+import { useModalBehavior } from '../../content/hooks/useModalBehavior';
 import Modal from '../Modal';
 
 export function ContactDialog({
@@ -29,14 +29,29 @@ export function ContactDialog({
 
     return formUrl;
   }, [contactFormParams]);
-  const { closeButtonRef } = useModalFocusManagement({ modalId: 'contactdialog', isOpen });
 
-  return !isOpen ? null : (
+  return isOpen ? <OpenContactDialog close={close} contactFormUrl={contactFormUrl} className={className} /> : null;
+}
+
+function OpenContactDialog({
+  close,
+  contactFormUrl,
+  className,
+}: {
+  close: () => void;
+  contactFormUrl: string;
+  className?: string;
+}) {
+  const { modalRef, closeButtonRef } = useModalBehavior({ modalId: 'contactdialog', onEsc: close });
+
+  return (
     <Modal
+      ref={modalRef}
       className={classNames('footer-contact-dialog', className)}
       onModalClose={close}
       heading='i18n:footer:column1:contact-us'
       closeButtonRef={closeButtonRef}
+      headingId='contact-dialog-title'
     >
       <iframe id='contact-us' title='contact-us' src={contactFormUrl} />
     </Modal>
