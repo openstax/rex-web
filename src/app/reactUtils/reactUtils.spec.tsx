@@ -1639,6 +1639,21 @@ describe('focusableItemQuery', () => {
     expect(focusable).not.toContain(disabledBtn);
   });
 
+  it('includes iframes unless their tabindex is -1', () => {
+    const div = assertDocument().createElement('div');
+
+    const frame = assertDocument().createElement('iframe');
+    const notTabbableFrame = assertDocument().createElement('iframe');
+    notTabbableFrame.tabIndex = -1;
+
+    div.appendChild(frame);
+    div.appendChild(notTabbableFrame);
+
+    const focusable = Array.from(div.querySelectorAll(utils.focusableItemQuery));
+
+    expect(focusable).toEqual([frame]);
+  });
+
   it('excludes tabindex=-1 elements', () => {
     const div = assertDocument().createElement('div');
 
