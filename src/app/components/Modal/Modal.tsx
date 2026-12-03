@@ -11,20 +11,21 @@ import { linkColor, linkHover } from '../Typography/Links.constants';
 export const modalPadding = 3.0;
 
 // ModalWrapper component
-export function ModalWrapper(
-  { className, style, ...props }: React.HTMLAttributes<HTMLDivElement>
-) {
-  return (
-    <div
-      {...props}
-      className={classNames('modal-wrapper', className)}
-      style={{
-        '--modal-z-index': theme.zIndex.errorPopup,
-        ...style,
-      } as React.CSSProperties}
-    />
-  );
-}
+export const ModalWrapper = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  function ModalWrapper({ className, style, ...props }, ref) {
+    return (
+      <div
+        ref={ref}
+        {...props}
+        className={classNames('modal-wrapper', className)}
+        style={{
+          '--modal-z-index': theme.zIndex.errorPopup,
+          ...style,
+        } as React.CSSProperties}
+      />
+    );
+  }
+);
 
 // CardWrapper component
 export function CardWrapper(

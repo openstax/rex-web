@@ -5,6 +5,7 @@
  * The utilities have been organized into focused modules by responsibility:
  *
  * - focusUtils.ts - Focus management and tab navigation
+ * - tabbable.ts - Which elements can take Tab focus
  * - keyboardUtils.ts - Keyboard event handling and shortcuts
  * - mediaQueryUtils.ts - Media queries and responsive design
  * - scrollUtils.ts - Scroll event monitoring
@@ -21,10 +22,6 @@ import { assertDefined } from '../utils';
 // Re-export all focus-related utilities
 export {
   useDrawFocus,
-  focusableItemQuery,
-  tabbableElementsSelector,
-  isRenderedForFocus,
-  isTabbable,
   createTrapTab,
   useTrapTabNavigation,
   withSelectionPreserved,
@@ -36,6 +33,13 @@ export {
   useFocusElement,
   useFocusHighlight,
 } from './focusUtils';
+
+export {
+  focusableItemQuery,
+  tabbableElementsSelector,
+  isRenderedForFocus,
+  isTabbable,
+} from './tabbable';
 
 // Re-export all keyboard-related utilities
 export type {
