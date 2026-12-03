@@ -1,6 +1,5 @@
-import { HTMLAnchorElement, HTMLDivElement, HTMLElement, MouseEvent, KeyboardEvent } from '@openstax/types/lib.dom';
+import { Element, HTMLDivElement, MouseEvent, KeyboardEvent } from '@openstax/types/lib.dom';
 import React, { Component } from 'react';
-import WeakMap from 'weak-map';
 import { APP_ENV } from '../../../../config';
 import { typesetMath } from '../../../../helpers/mathjax';
 import Loader from '../../../components/Loader';
@@ -32,7 +31,8 @@ const parser = new DOMParser();
 
 export default class PageComponent extends Component<PagePropTypes> {
   public container = React.createRef<HTMLDivElement>();
-  private clickListeners = new WeakMap<HTMLElement, (e: MouseEvent) => void>();
+  private transformedContent?: { inputs: unknown[]; html: string };
+  private clickTarget: HTMLDivElement | null = null;
   private searchHighlightManager = stubManager;
   private highlightManager = stubHighlightManager;
   private scrollToTopOrHashManager = stubScrollToTopOrHashManager;
@@ -59,10 +59,24 @@ export default class PageComponent extends Component<PagePropTypes> {
     }
   };
 
+  /**
+   * The page HTML after all transformations. The result is reused until one of the values the
+   * transformation reads changes, so re-renders caused by other state (such as the focused highlight)
+   * do not parse the page again.
+   */
   public getTransformedContent = () => {
-    const {book, page, services} = this.props;
+    const {book, page, services, intl, topHeadingLevel, lockNavigation, currentPath, contentLinks: links} = this.props;
+    const inputs = [
+      book, page, services.archiveLoader, intl, topHeadingLevel, lockNavigation, currentPath,
+      links.references, links.currentPath, links.navigationParams, links.systemQueryParams,
+    ];
+    const previous = this.transformedContent;
 
-    return getCleanContent(book, page, services.archiveLoader, (content) => {
+    if (previous && inputs.every((input, index) => input === previous.inputs[index])) {
+      return previous.html;
+    }
+
+    const html = getCleanContent(book, page, services.archiveLoader, (content) => {
       const parsedContent = parser.parseFromString(content, 'text/html');
 
       contentLinks.reduceReferences(parsedContent, this.props.contentLinks);
@@ -82,6 +96,31 @@ export default class PageComponent extends Component<PagePropTypes> {
 
       return parsedContent.body.innerHTML;
     });
+
+    // An empty result means the page is not loaded yet, and that can change without any input changing.
+    this.transformedContent = html ? {inputs, html} : undefined;
+
+    return html;
+  };
+
+  // The page container is a new element when the loading view gives way to the page, so the
+  // listener follows it.
+  private listenForContentClicks() {
+    const container = this.container.current;
+
+    if (container !== this.clickTarget) {
+      this.clickTarget?.removeEventListener('click', this.handleContentClick);
+      container?.addEventListener('click', this.handleContentClick);
+      this.clickTarget = container;
+    }
+  }
+
+  private handleContentClick = (e: MouseEvent) => {
+    const anchor = (e.target as Element).closest('a');
+
+    if (anchor) {
+      contentLinks.contentLinkHandler(anchor, () => this.props.contentLinks, this.props.services)(e);
+    }
   };
 
   public componentDidMount() {
@@ -92,6 +131,7 @@ export default class PageComponent extends Component<PagePropTypes> {
     if (!this.container.current) {
       return;
     }
+    this.listenForContentClicks();
     this.searchHighlightManager = searchHighlightManager(this.container.current, this.props.intl);
     this.highlightManager = highlightManager(
       this.container.current,
@@ -117,13 +157,14 @@ export default class PageComponent extends Component<PagePropTypes> {
     // per rerender. componentDidUpdate is called multiple times when user navigates quickly.
     const runId = this.getRunId();
 
+    this.listenForContentClicks();
+
     // When the page changes we want to mount it to the media modal manager
     if (this.container.current) {
       this.mediaModalManager.mount(this.container.current);
     }
 
-    // If page has changed, call postProcess that will remove old and attach new listeners
-    // and start mathjax typesetting.
+    // If page has changed, call postProcess to start mathjax typesetting.
     if (prevProps.page !== this.props.page) {
       this.postProcess();
       this.container.current?.focus();
@@ -171,7 +212,8 @@ export default class PageComponent extends Component<PagePropTypes> {
   };
 
   public componentWillUnmount() {
-    this.listenersOff();
+    this.clickTarget?.removeEventListener('click', this.handleContentClick);
+    this.clickTarget = null;
     window?.removeEventListener('mousedown', this.handleMouseDown);
     window?.removeEventListener('keydown', this.handleKeyDown);
 
@@ -239,39 +281,12 @@ export default class PageComponent extends Component<PagePropTypes> {
     return '';
   }
 
-  private mapLinks(cb: (a: HTMLAnchorElement) => void) {
-    if (this.container.current) {
-      Array.from(this.container.current.querySelectorAll('a')).forEach(cb);
-    }
-  }
-
-  private listenersOn() {
-    this.listenersOff();
-    this.mapLinks((a) => {
-      const handler = contentLinks.contentLinkHandler(a, () => this.props.contentLinks, this.props.services);
-      this.clickListeners.set(a, handler);
-      a.addEventListener('click', handler);
-    });
-  }
-
-  private listenersOff() {
-    const removeIfExists = (el: HTMLElement) => {
-      const handler = this.clickListeners.get(el);
-      if (handler) {
-        el.removeEventListener('click', handler);
-      }
-    };
-    this.mapLinks(removeIfExists);
-  }
-
   private postProcess() {
     const container = this.container.current;
 
     if (!container) {
       return;
     }
-
-    this.listenersOn();
 
     const promise = typesetMath(container, assertWindow());
     this.props.services.promiseCollector.add(promise);
