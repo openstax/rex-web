@@ -34,7 +34,6 @@ import {
   SQSClient,
 } from '@aws-sdk/client-sqs';
 import { randomBytes } from 'crypto';
-import { formatInTimeZone } from 'date-fns-tz';
 import chunk from 'lodash/fp/chunk';
 import path from 'path';
 import asyncPool from 'tiny-async-pool';
@@ -205,7 +204,7 @@ async function createWorkersStack() {
       },
       {
         ParameterKey: 'ValidUntil',
-        ParameterValue: formatInTimeZone(timeoutDate, 'UTC', 'yyyy-MM-dd\'T\'HH:mm:ssX'),
+        ParameterValue: timeoutDate.toISOString().replace(/\.\d{3}Z$/, 'Z'),
       },
     ],
     StackName: workersStackName,
