@@ -359,6 +359,28 @@ describe('highlightManager', () => {
     expect(addFocusedStyles).toHaveBeenCalledWith();
   });
 
+  it('leaves the focused highlight selected when it clears the focused styles', () => {
+    const mockHighlights = [createMockHighlight(), createMockHighlight()];
+    const {update} = highlightManager(element, () => prop, services, intl);
+
+    prop.focused = mockHighlights[0].id;
+    prop.highlights = mockHighlights.map(({id}) => ({id} as HighlightData));
+    Highlighter.mock.instances[0].getHighlights.mockReturnValue(mockHighlights);
+    Highlighter.mock.instances[0].getHighlight.mockImplementation((id: string) => keyBy('id', mockHighlights)[id]);
+
+    update(prevProp);
+
+    expect(Highlighter.mock.instances[0].clearFocusedStyles).toHaveBeenCalledWith(mockHighlights[0]);
+  });
+
+  it('clears every focused style when no highlight is focused', () => {
+    const {update} = highlightManager(element, () => prop, services, intl);
+
+    update(prevProp);
+
+    expect(Highlighter.mock.instances[0].clearFocusedStyles).toHaveBeenCalledWith(undefined);
+  });
+
   it('focuses scroll target highlight and scrolls it into view', () => {
     const mockHighlights = [
       createMockHighlight(),
