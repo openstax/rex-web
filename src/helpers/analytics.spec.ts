@@ -50,6 +50,18 @@ describe('registerGlobalAnalytics', () => {
     expect(clickButton).not.toHaveBeenCalled();
   });
 
+  it('reports details opening', () => {
+    const elementInteracted = jest.spyOn(analytics.elementInteracted, 'track');
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    details.append(summary);
+    document.body.append(details);
+    summary.dispatchEvent(makeEvent(document));
+
+    expect(elementInteracted).toHaveBeenCalledWith(expect.anything(), details, 'open');
+    elementInteracted.mockRestore();
+  });
+
   it('reports button clicks or skips if requested', () => {
     const button = document.createElement('button');
     document.body.append(button);
