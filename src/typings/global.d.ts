@@ -1,8 +1,10 @@
 /// <reference lib="es2017" />
 /// <reference lib="es2017.object" />
+import * as eventCaptureEvents from '@openstax/event-capture-client/events';
 import * as dom from '@openstax/types/lib.dom';
 import { compose } from 'redux';
 import { AppServices, AppState, Store } from '../app/types';
+import { captureEvent } from '../gateways/eventCaptureClient';
 import { registerGlobalAnalytics } from '../helpers/analytics';
 import PromiseCollector from '../helpers/PromiseCollector';
 
@@ -15,6 +17,7 @@ declare global {
     __APP_SERVICES: AppServices;
     __APP_ASYNC_HOOKS: PromiseCollector;
     __APP_ANALYTICS: ReturnType<registerGlobalAnalytics>;
+    EventCapture?: {capture: typeof captureEvent, events: typeof eventCaptureEvents};
 
     HTMLIFrameElement: {
       prototype: dom.HTMLIFrameElement;
