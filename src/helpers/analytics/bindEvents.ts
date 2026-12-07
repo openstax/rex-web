@@ -19,7 +19,6 @@ import * as pageFocus from './events/pageFocus';
 import * as openClosePracticeQuestions from './events/practiceQuestions/openClosePopUp';
 import * as print from './events/print';
 import * as search from './events/search';
-import * as sessionStarted from './events/sessionStarted';
 import * as closeStudyGuides from './events/studyGuides/closePopUp';
 import * as openStudyGuides from './events/studyGuides/openPopUp';
 import * as openUTG from './events/studyGuides/openUTG';
@@ -83,7 +82,6 @@ export const events = {
   pageFocus: mapEventType(pageFocus),
   print: mapEventType(print),
   search: mapEventType(search),
-  sessionStarted: mapEventType(sessionStarted),
   showCreate: mapEventType(showCreate),
   showHelpInfo: mapEventType(showHelpInfo),
   showLogin: mapEventType(showLogin),

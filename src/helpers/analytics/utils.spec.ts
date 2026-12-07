@@ -78,53 +78,20 @@ describe('addInteractiveListeners', () => {
     });
   });
 
-  describe('anchors', () => {
-    it('captures click', () => {
-      const anchor = document.createElement('a');
+  // The analytics helper reports these, so REX doesn't.
+  it('ignores anchor and button clicks', () => {
+    const anchor = document.createElement('a');
+    const button = document.createElement('button');
 
-      const event = { target: anchor } as unknown as Event;
+    windowListeners.click.forEach((listener) => listener({ target: anchor } as unknown as Event));
+    windowListeners.click.forEach((listener) => listener({ target: button } as unknown as Event));
 
-      windowListeners.click.forEach((listener) => listener(event));
-
-      expect(handler).toHaveBeenCalledTimes(1);
-      expect(handler).toHaveBeenCalledWith(anchor, undefined);
-    });
+    expect(handler).not.toHaveBeenCalled();
   });
 
-  describe('iframes', () => {
-    it('captures focus-in to iframe when window blurs and iframe is active element', () => {
-      const iframe = document.createElement('iframe');
-      document.body.append(iframe);
-      iframe.focus();
-
-      const event = { target: window } as unknown as Event;
-      windowListeners.blur.forEach((listener) => listener(event));
-
-      expect(handler).toHaveBeenCalledTimes(1);
-      expect(handler).toHaveBeenCalledWith(iframe, 'focus-in');
-    });
-
-    it('captures focus-out of iframe when window focuses and iframe was previously active', () => {
-      const iframe = document.createElement('iframe');
-      document.body.append(iframe);
-      iframe.focus();
-
-      const event = { target: window } as unknown as Event;
-      windowListeners.blur.forEach((listener) => listener(event));
-
-      expect(handler).toHaveBeenCalledTimes(1);
-      expect(handler).toHaveBeenCalledWith(iframe, 'focus-in');
-
-      iframe.blur();
-      windowListeners.focus.forEach((listener) => listener(event));
-
-      expect(handler).toHaveBeenCalledTimes(2);
-      expect(handler).toHaveBeenCalledWith(iframe, 'focus-out');
-
-      windowListeners.focus.forEach((listener) => listener(event));
-
-      expect(handler).toHaveBeenCalledTimes(2);
-    });
+  it('doesn\'t listen for window focus changes', () => {
+    expect(windowListeners.focus).toBeUndefined();
+    expect(windowListeners.blur).toBeUndefined();
   });
 
   describe('stripHtml', () => {
