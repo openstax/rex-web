@@ -167,6 +167,7 @@
   "i18n:practice-questions:popup:filters:filter-by:aria-label": "Wybierz Ćwiczenia wg {filter}",
   "i18n:practice-questions:popup:final": "To już wszystkie pytania w tym zestawie!",
   "i18n:practice-questions:popup:final:next-section": "Następna sekcja:",
+  "i18n:practice-questions:popup:login-text": "<a href=\"{loginLink}\">Zaloguj się,</a> żeby ćwiczyć z pytaniami do tej sekcji.",
   "i18n:practice-questions:popup:heading": "Ćwiczenia",
   "i18n:practice-questions:popup:incorrect": "Błędna odpowiedź",
   "i18n:practice-questions:popup:intro:message": "{questions, plural, one {W tej sekcji jest jedno pytanie} other {Liczba pytań w tej sekcji: {questions}}}",

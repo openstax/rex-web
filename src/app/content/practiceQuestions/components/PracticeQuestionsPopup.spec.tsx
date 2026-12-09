@@ -6,6 +6,7 @@ import createTestServices from '../../../../test/createTestServices';
 import createTestStore from '../../../../test/createTestStore';
 import { dispatchKeyDownEvent, renderToDom } from '../../../../test/reactutils';
 import TestContainer from '../../../../test/TestContainer';
+import { receiveUser } from '../../../auth/actions';
 import OnEsc from '../../../components/OnEsc';
 import * as navigation from '../../../navigation/selectors';
 import { MiddlewareAPI, Store } from '../../../types';
@@ -55,6 +56,9 @@ describe('PracticeQuestions', () => {
       getState: store.getState,
     };
     container = assertWindow().document.createElement('div');
+    store.dispatch(receiveUser({
+      firstName: 'test', isNotGdprLocation: true, lastName: 'test', source: 'accounts', uuid: 'some_uuid',
+    }));
     dispatch = jest.spyOn(store, 'dispatch');
   });
 
@@ -75,6 +79,21 @@ describe('PracticeQuestions', () => {
     </TestContainer>, { createNodeMock: () => container });
 
     expect(component.toJSON()).toMatchSnapshot();
+  });
+
+  it('renders a login prompt instead of practice questions when logged out', () => {
+    store = createTestStore();
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
+
+    const { node, unmount } = renderToDom(<TestContainer services={services} store={store}>
+      <PracticeQuestionsPopup />
+    </TestContainer>);
+
+    const login = assertNotNull(node.querySelector('[data-testid=\'practice-questions-login\']'), '');
+    expect(login.querySelector('a')?.getAttribute('href')).toEqual('/accounts/login?r=/');
+    expect(node.querySelector('[data-testid=\'show-practice-questions-body\']')).toBeNull();
+
+    unmount();
   });
 
   it('doesn\'t render practice questions modal if it is closed', () => {

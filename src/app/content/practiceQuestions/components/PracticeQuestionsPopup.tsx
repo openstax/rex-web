@@ -2,11 +2,13 @@ import React from 'react';
 import { useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAnalyticsEvent } from '../../../../helpers/analytics';
+import * as authSelect from '../../../auth/selectors';
 import theme from '../../../theme';
 import { assertWindow } from '../../../utils';
 import PopupDialog, { PopupCloseMethod } from '../../components/PopupDialog';
 import { closePracticeQuestions } from '../actions';
 import * as pqSelectors from '../selectors';
+import LoginForPracticeQuestions from './LoginForPracticeQuestions';
 import ShowPracticeQuestions from './ShowPracticeQuestions';
 
 const PracticeQuestionsPopup = () => {
@@ -14,6 +16,7 @@ const PracticeQuestionsPopup = () => {
   const trackOpenClosePQ = useAnalyticsEvent('openClosePracticeQuestions');
   const isPracticeQuestionsOpen = useSelector(pqSelectors.isPracticeQuestionsOpen);
   const currentQuestionIndex = useSelector(pqSelectors.currentQuestionIndex);
+  const user = useSelector(authSelect.user);
   const intl = useIntl();
 
   const close = React.useCallback((method: PopupCloseMethod) => {
@@ -38,7 +41,7 @@ const PracticeQuestionsPopup = () => {
       zIndex={theme.zIndex.highlightSummaryPopup}
       onClose={close}
     >
-      <ShowPracticeQuestions />
+      {user ? <ShowPracticeQuestions /> : <LoginForPracticeQuestions />}
     </PopupDialog>
   : null;
 };
