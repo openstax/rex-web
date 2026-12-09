@@ -11,9 +11,14 @@ import { modalQueryParameterName, practiceQuestionsFeatureFlag } from '../../con
 import { LinkedArchiveTreeSection } from '../../types';
 import { formatBookData } from '../../utils';
 import * as archiveTreeUtils from '../../utils/archiveTreeUtils';
-import { receivePracticeQuestionsSummary, setSelectedSection } from '../actions';
+import { receiveAssessmentsApiUrl, receivePracticeQuestionsSummary, setSelectedSection } from '../actions';
 import { modalUrlName } from '../constants';
 import { PracticeQuestionsSummary } from '../types';
+
+const assessmentsApiUrl = '/apps/assessments';
+const searchResults = [
+  { id: 'assessment-id', topics: { [`https://openstax.org/orn/book:page/${book.id}:${shortPage.id}`]: 'practice' } },
+];
 
 describe('locationChange', () => {
   let store: Store;
@@ -32,10 +37,10 @@ describe('locationChange', () => {
     };
 
     mockSummaryResponse = {
-      countsPerSource: {
-        pageId: 2,
-      },
+      assessmentIds: { [shortPage.id]: 'assessment-id' },
+      bookId: book.id,
     };
+    store.dispatch(receiveAssessmentsApiUrl(assessmentsApiUrl));
 
     dispatch = jest.spyOn(helpers, 'dispatch');
 
@@ -47,8 +52,8 @@ describe('locationChange', () => {
     store.dispatch(receivePage({...shortPage, references: []}));
     store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
 
-    const getSummary = jest.spyOn(helpers.practiceQuestionsLoader, 'getPracticeQuestionsBookSummary')
-      .mockResolvedValue(mockSummaryResponse);
+    const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
+      .mockResolvedValue(searchResults);
     jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
       [modalQueryParameterName]: modalUrlName,
     });
@@ -66,8 +71,8 @@ describe('locationChange', () => {
     store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
     store.dispatch(receivePage({...shortPage, references: []}));
 
-    const getSummary = jest.spyOn(helpers.practiceQuestionsLoader, 'getPracticeQuestionsBookSummary')
-      .mockResolvedValue(mockSummaryResponse);
+    const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
+      .mockResolvedValue(searchResults);
     jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
       [modalQueryParameterName]: modalUrlName,
     });
@@ -83,8 +88,8 @@ describe('locationChange', () => {
   it('noops on locationChange if book and page is not loaded', async() => {
     store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
 
-    const getSummary = jest.spyOn(helpers.practiceQuestionsLoader, 'getPracticeQuestionsBookSummary')
-      .mockResolvedValue(mockSummaryResponse);
+    const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
+      .mockResolvedValue(searchResults);
     jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
       [modalQueryParameterName]: modalUrlName,
     });
@@ -102,10 +107,10 @@ describe('locationChange', () => {
     store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
     store.dispatch(receivePage({...shortPage, references: []}));
     store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
-    store.dispatch(receivePracticeQuestionsSummary({ countsPerSource: { asd: 1 } }));
+    store.dispatch(receivePracticeQuestionsSummary({ assessmentIds: { asd: 'a' }, bookId: book.id }));
 
-    const getSummary = jest.spyOn(helpers.practiceQuestionsLoader, 'getPracticeQuestionsBookSummary')
-      .mockResolvedValue(mockSummaryResponse);
+    const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
+      .mockResolvedValue(searchResults);
     jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
         [modalQueryParameterName]: modalUrlName,
     });
@@ -125,8 +130,8 @@ describe('locationChange', () => {
     store.dispatch(receivePage({...shortPage, references: []}));
     store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
 
-    const getSummary = jest.spyOn(helpers.practiceQuestionsLoader, 'getPracticeQuestionsBookSummary')
-      .mockResolvedValue(mockSummaryResponse);
+    const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
+      .mockResolvedValue(searchResults);
     jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
       [modalQueryParameterName]: modalUrlName,
     });
@@ -146,10 +151,10 @@ describe('locationChange', () => {
     store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
     store.dispatch(receivePage({...shortPage, references: []}));
     store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
-    const mockSummaryResponseWithoutQuestions = { countsPerSource: {} };
+    const mockSummaryResponseWithoutQuestions = { assessmentIds: {}, bookId: book.id };
 
-    const getSummary = jest.spyOn(helpers.practiceQuestionsLoader, 'getPracticeQuestionsBookSummary')
-      .mockResolvedValue(mockSummaryResponseWithoutQuestions);
+    const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
+      .mockResolvedValue([]);
     jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
       [modalQueryParameterName]: modalUrlName,
     });
@@ -170,8 +175,8 @@ describe('locationChange', () => {
     store.dispatch(receivePage({...shortPage, references: []}));
     store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
 
-    const getSummary = jest.spyOn(helpers.practiceQuestionsLoader, 'getPracticeQuestionsBookSummary')
-      .mockResolvedValue(mockSummaryResponse);
+    const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
+      .mockResolvedValue(searchResults);
 
     const spySection = jest.spyOn(archiveTreeUtils, 'findArchiveTreeNodeById');
 
@@ -193,7 +198,7 @@ describe('locationChange', () => {
 
       const mockError = new Error('asdf');
 
-      const getSummary = jest.spyOn(helpers.practiceQuestionsLoader, 'getPracticeQuestionsBookSummary')
+      const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
         .mockRejectedValue(mockError);
 
       await hook();
@@ -221,10 +226,10 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     };
 
     mockSummaryResponse = {
-      countsPerSource: {
-        pageId: 2,
-      },
+      assessmentIds: { [shortPage.id]: 'assessment-id' },
+      bookId: book.id,
     };
+    store.dispatch(receiveAssessmentsApiUrl(assessmentsApiUrl));
 
     dispatch = jest.spyOn(helpers, 'dispatch');
 
@@ -236,8 +241,8 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     store.dispatch(receivePage({...shortPage, references: []}));
     store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
 
-    const getSummary = jest.spyOn(helpers.practiceQuestionsLoader, 'getPracticeQuestionsBookSummary')
-      .mockResolvedValue(mockSummaryResponse);
+    const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
+      .mockResolvedValue(searchResults);
     jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
       [modalQueryParameterName]: modalUrlName,
     });
@@ -265,20 +270,46 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     expect(dispatch).not.toHaveBeenCalledWith(setSelectedSection(expect.anything()));
   });
 
-  it('does not dispatch receivePracticeQuestionsSummary if there are none', async() => {
+  it('does not fetch pq summary without an assessments url', async() => {
+    store = createTestStore();
+    helpers = { ...helpers, dispatch: store.dispatch, getState: store.getState };
+    hookBody = (require('./locationChange').loadPracticeQuestionsSummaryHookBody)(helpers);
     store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
     store.dispatch(receivePage({...shortPage, references: []}));
     store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
 
-    jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
-      [modalQueryParameterName]: modalUrlName,
-    });
-
-    jest.spyOn(helpers.practiceQuestionsLoader, 'getPracticeQuestionsBookSummary')
-      .mockResolvedValue(undefined);
+    const search = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments');
 
     await hookBody();
 
-    expect(dispatch).not.toHaveBeenCalledWith(receivePracticeQuestionsSummary(expect.anything()));
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('searches for the book\'s practice question assessments', async() => {
+    store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+    store.dispatch(receivePage({...shortPage, references: []}));
+    store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
+
+    const search = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments').mockResolvedValue([]);
+
+    await hookBody();
+
+    expect(search).toHaveBeenCalledWith(assessmentsApiUrl, {
+      assessmentType: 'practiceQuestions',
+      scope: `https://openstax.org/orn/book/${book.id}`,
+    });
+  });
+
+  it('fetches pq summary again for a different book', async() => {
+    store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+    store.dispatch(receivePage({...shortPage, references: []}));
+    store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
+    store.dispatch(receivePracticeQuestionsSummary({ assessmentIds: { asd: 'a' }, bookId: 'other-book' }));
+
+    const search = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments').mockResolvedValue([]);
+
+    await hookBody();
+
+    expect(search).toHaveBeenCalled();
   });
 });

@@ -131,10 +131,7 @@ describe('content reducer', () => {
           slug: 'bar',
         },
       },
-      practiceQuestions: {
-        ...practiceQuestionsState,
-        loading: true,
-      },
+      practiceQuestions: practiceQuestionsState,
     });
 
   });
@@ -184,10 +181,7 @@ describe('content reducer', () => {
           slug: 'new page',
         },
       },
-      practiceQuestions: {
-        ...practiceQuestionsState,
-        loading: true,
-      },
+      practiceQuestions: practiceQuestionsState,
     });
   });
 
@@ -233,10 +227,7 @@ describe('content reducer', () => {
           slug: 'new page',
         },
       },
-      practiceQuestions: {
-        ...practiceQuestionsState,
-        loading: true,
-      },
+      practiceQuestions: practiceQuestionsState,
     });
   });
 

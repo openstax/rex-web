@@ -1,3 +1,6 @@
+import { getType } from 'typesafe-actions';
+import { receiveAssessmentsApiUrl } from '../app/content/practiceQuestions/actions';
+import { receiveFeatureFlags } from '../app/featureFlags/actions';
 import { receiveMessages, updateAvailable } from '../app/notifications/actions';
 import { Store } from '../app/types';
 import { assertDocument } from '../app/utils';
@@ -232,6 +235,36 @@ describe('poll updates', () => {
       await new Promise((resolve) => setImmediate(resolve)); // clear promise queue
 
       expect(dispatch).toHaveBeenCalledWith(receiveMessages(messages));
+    });
+
+    it('dispatches the assessments api url before the feature flags', async() => {
+      (global as any).fetch = mockFetch(200, {
+        configs: { assessments_api: 'https://assessments', feature_flags: ['someFlag'] },
+        release_id: 'releaseid',
+      });
+
+      cancel = pollUpdates(store);
+      jest.runOnlyPendingTimers();
+
+      await new Promise((resolve) => setImmediate(resolve)); // clear promise queue
+
+      const dispatched = dispatch.mock.calls.map(([action]) => action);
+      const urlIndex = dispatched.findIndex((action) => action.type === getType(receiveAssessmentsApiUrl));
+      const flagsIndex = dispatched.findIndex((action) => action.type === getType(receiveFeatureFlags));
+
+      expect(dispatched[urlIndex]).toEqual(receiveAssessmentsApiUrl('https://assessments'));
+      expect(urlIndex).toBeGreaterThan(-1);
+      expect(urlIndex).toBeLessThan(flagsIndex);
+    });
+
+    it('doesn\'t dispatch the assessments api url when there isn\'t one', async() => {
+      cancel = pollUpdates(store);
+      jest.runOnlyPendingTimers();
+
+      await new Promise((resolve) => setImmediate(resolve)); // clear promise queue
+
+      expect(dispatch.mock.calls.map(([action]) => action.type))
+        .not.toContain(getType(receiveAssessmentsApiUrl));
     });
 
     it('doesn\'t initialize google analytics when there are no ids', async() => {

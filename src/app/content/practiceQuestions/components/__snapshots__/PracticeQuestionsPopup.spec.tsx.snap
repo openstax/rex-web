@@ -155,12 +155,12 @@ exports[`PracticeQuestions renders practice questions modal if it is open 1`] = 
           role="status"
         >
           <div
-            className="final-screen"
+            className="empty-screen"
           >
             <span
-              className="final-screen-text"
+              className="empty-screen-text"
             >
-              You have reached the end of this set!
+              There are no questions for this chapter/section.
             </span>
           </div>
         </div>

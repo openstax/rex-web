@@ -5,17 +5,13 @@ import Loader from '../../../components/Loader';
 import * as contentSelectors from '../../selectors';
 import LoaderWrapper from '../../styles/LoaderWrapper';
 import { PopupBody } from '../../styles/PopupStyles';
+import { LinkedArchiveTreeSection } from '../../types';
 import { splitTitleParts } from '../../utils/archiveTreeUtils';
 import * as pqSelectors from '../selectors';
+import { PracticeLaunch } from '../types';
 import { getNextPageWithPracticeQuestions } from '../utils';
 import EmptyScreen, { EmptyScreenStatus } from './EmptyScreen';
 import Filters from './Filters';
-import FinalScreen, { FinalScreenStatus } from './FinalScreen';
-import IntroScreen from './IntroScreen';
-import ProgressBar from './ProgressBar';
-import Question from './Question';
-import { LinkedArchiveTreeSection } from '../../types';
-import classNames from 'classnames';
 import './ShowPracticeQuestions.css';
 
 function MaybeSectionTitle() {
@@ -37,137 +33,70 @@ function MaybeSectionTitle() {
 // Export for backward compatibility with tests
 export const SectionTitle = MaybeSectionTitle;
 
-// Export wrapper components for backward compatibility with tests
-export const QuestionsWrapper = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div
-    {...props}
-    className={classNames('show-practice-questions-wrapper', className)}
-  />
-);
+const sectionTitleText = (section: LinkedArchiveTreeSection | null) =>
+  section ? splitTitleParts(section.title).join(' ') : undefined;
 
-export const QuestionsHeader = ({ className, id, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
-  // eslint-disable-next-line jsx-a11y/heading-has-content
-  <h3
-    {...props}
-    className={classNames('show-practice-questions-header', className)}
-    id={id || 'progress-bar-header'}
-  />
-);
-
-interface StatusRegionProps {
-  questionsCount: number;
-  nextSection: LinkedArchiveTreeSection | undefined;
-  hasAnswers: boolean;
-  questionsInProgress: boolean;
+// the assessments ui handles the questions, navigation, and feedback inside the frame
+interface PracticeLaunchFrameProps {
+  launch: PracticeLaunch;
+  section: LinkedArchiveTreeSection | null;
 }
 
-function StatusRegion({ questionsCount, nextSection, hasAnswers, questionsInProgress }: StatusRegionProps) {
-  const shouldShowFinalStatus = questionsCount === 0 && !nextSection;
-  const shouldShowFinalStatusAfterCompletion = questionsCount > 0 && hasAnswers && !questionsInProgress;
-
-  if (shouldShowFinalStatus || shouldShowFinalStatusAfterCompletion) {
-    return (
-      <div role="status">
-        <FinalScreenStatus />
-      </div>
-    );
+function PracticeLaunchFrame({ launch, section }: PracticeLaunchFrameProps) {
+  if (launch.status === 'ready') {
+    return <iframe
+      className="show-practice-questions-frame"
+      data-testid='practice-questions-frame'
+      src={launch.launchUrl}
+      title={sectionTitleText(section)?.trim()}
+    />;
   }
 
-  if (questionsCount === 0 && nextSection) {
-    return (
-      <div role="status">
-        <EmptyScreenStatus />
-      </div>
-    );
+  if (launch.status === 'error') {
+    return <div className="show-practice-questions-content" role="alert">
+      <MaybeSectionTitle />
+      <FormattedMessage id='i18n:practice-questions:popup:launch-error'>
+        {(msg) => <p className="show-practice-questions-error">{msg}</p>}
+      </FormattedMessage>
+    </div>;
   }
 
-  return null;
+  return <LoaderWrapper><Loader large /></LoaderWrapper>;
 }
 
-interface PracticeQuestionsDisplayProps {
-  questionsCount: number;
-  nextSection: LinkedArchiveTreeSection | undefined;
-  hasAnswers: boolean;
-  questionsInProgress: boolean;
-  currentQuestionIndex: number | null;
-}
-
-function PracticeQuestionsDisplay({
-  questionsCount,
-  nextSection,
-  hasAnswers,
-  questionsInProgress,
-  currentQuestionIndex,
-}: PracticeQuestionsDisplayProps) {
-  // No questions available
-  if (questionsCount === 0) {
-    if (nextSection) {
-      return <EmptyScreen nextSection={nextSection} />;
-    }
-    return <FinalScreen />;
-  }
-
-  // Questions finished
-  if (hasAnswers && !questionsInProgress) {
-    return <FinalScreen nextSection={nextSection} />;
-  }
-
-  // Questions in progress or intro screen
-  return (
-    <QuestionsWrapper>
-      <QuestionsHeader>
-        <FormattedMessage id='i18n:practice-questions:popup:questions'>
-          {(msg) => msg}
-        </FormattedMessage>
-      </QuestionsHeader>
-      <ProgressBar total={questionsCount} activeIndex={currentQuestionIndex} />
-      {questionsInProgress ? <Question /> : <IntroScreen />}
-    </QuestionsWrapper>
-  );
+function NoPracticeQuestions({ nextSection }: { nextSection: LinkedArchiveTreeSection | undefined }) {
+  return <div className="show-practice-questions-content">
+    <MaybeSectionTitle />
+    <div role="status">
+      <EmptyScreenStatus />
+    </div>
+    {nextSection ? <EmptyScreen nextSection={nextSection} /> : null}
+  </div>;
 }
 
 const ShowPracticeQuestions = () => {
   const {book, page} = useSelector(contentSelectors.bookAndPage);
-  const questionsCount = useSelector(pqSelectors.questionsCount);
-  const currentQuestionIndex = useSelector(pqSelectors.currentQuestionIndex);
   const locationFilters = useSelector(pqSelectors.practiceQuestionsLocationFilters);
   const section = useSelector(pqSelectors.selectedSection);
+  const assessmentId = useSelector(pqSelectors.selectedSectionAssessmentId);
+  const launch = useSelector(pqSelectors.practiceLaunch);
   const nextSection = React.useMemo(() => {
     const currentSectionId = section ? section.id : page ? page.id : null;
     return currentSectionId ? getNextPageWithPracticeQuestions(currentSectionId, locationFilters, book) : undefined;
   }, [book, page, section, locationFilters]);
-  const questionsInProgress = useSelector(pqSelectors.questionsInProgress);
-  const hasAnswers = useSelector(pqSelectors.hasAnswers);
-  const isLoading = useSelector(pqSelectors.practiceQuestionsAreLoading);
 
   return (
     <PopupBody
       className="show-practice-questions-body"
       data-testid='show-practice-questions-body'
       data-analytics-region='PQ popup'
-      data-analytics-location={section ? splitTitleParts(section.title).join(' ') : 'section not loaded'}
+      data-analytics-location={sectionTitleText(section) || 'section not loaded'}
     >
       <Filters />
-      {isLoading ? (
-        <LoaderWrapper><Loader large /></LoaderWrapper>
-      ) : (
-        <div className="show-practice-questions-content">
-          <MaybeSectionTitle />
-          <StatusRegion
-            questionsCount={questionsCount}
-            nextSection={nextSection}
-            hasAnswers={hasAnswers}
-            questionsInProgress={questionsInProgress}
-          />
-          <PracticeQuestionsDisplay
-            questionsCount={questionsCount}
-            nextSection={nextSection}
-            hasAnswers={hasAnswers}
-            questionsInProgress={questionsInProgress}
-            currentQuestionIndex={currentQuestionIndex}
-          />
-        </div>
-      )}
+      {assessmentId
+        ? <PracticeLaunchFrame launch={launch} section={section} />
+        : <NoPracticeQuestions nextSection={nextSection} />
+      }
     </PopupBody>
   );
 };

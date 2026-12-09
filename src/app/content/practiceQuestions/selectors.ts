@@ -4,7 +4,7 @@ import * as navigationSelectors from '../../navigation/selectors';
 import { practiceQuestionsFeatureFlag } from '../constants';
 import * as parentSelectors from '../selectors';
 import { modalUrlName } from './constants';
-import { getPracticeQuestionsLocationFilters } from './utils';
+import { getPracticeQuestionsLocationFilters, getSectionAssessmentId } from './utils';
 
 export const localState = createSelector(
   parentSelectors.localState,
@@ -16,14 +16,21 @@ export const practiceQuestionsEnabled = createSelector(
   (state) => !!state[practiceQuestionsFeatureFlag]
 );
 
+export const assessmentsApiUrl = createSelector(
+  localState,
+  (state) => state.assessmentsApiUrl
+);
+
+// the summary is only for the book it was loaded for
 export const practiceQuestionsSummary = createSelector(
   localState,
-  (state) => state.summary
+  parentSelectors.book,
+  (state, book) => state.summary && book && state.summary.bookId === book.id ? state.summary : null
 );
 
 export const hasPracticeQuestions = createSelector(
   practiceQuestionsSummary,
-  (summary) => Boolean(summary && Object.keys(summary.countsPerSource).length > 0)
+  (summary) => Boolean(summary && Object.keys(summary.assessmentIds).length > 0)
 );
 
 export const isPracticeQuestionsOpen = createSelector(
@@ -31,11 +38,6 @@ export const isPracticeQuestionsOpen = createSelector(
   navigationSelectors.query,
   practiceQuestionsEnabled,
   (hasPQ, query, isEnabled) => hasPQ && query && query.modal === modalUrlName && isEnabled
-);
-
-export const practiceQuestionsAreLoading = createSelector(
-  localState,
-  (state) => state.loading
 );
 
 export const practiceQuestionsLocationFilters = createSelector(
@@ -49,45 +51,13 @@ export const selectedSection = createSelector(
   (state) => state.selectedSection
 );
 
-export const questionsCount = createSelector(
+export const selectedSectionAssessmentId = createSelector(
+  practiceQuestionsSummary,
+  selectedSection,
+  (summary, section) => summary && section ? getSectionAssessmentId(summary, section.id) : undefined
+);
+
+export const practiceLaunch = createSelector(
   localState,
-  (state) => state.questions.length
-);
-
-export const currentQuestionIndex = createSelector(
-  localState,
-  (state) => state.currentQuestionIndex
-);
-
-export const question = createSelector(
-  localState,
-  currentQuestionIndex,
-  (state, index) => index === null ? undefined : state.questions[index]
-);
-
-export const questionAnswers = createSelector(
-  localState,
-  (state) => new Map(Object.entries(state.questionAnswers))
-);
-
-export const isCurrentQuestionSubmitted = createSelector(
-  questionAnswers,
-  question,
-  (answers, currentQuestion) => Boolean(currentQuestion && answers.has(currentQuestion.uid))
-);
-
-export const isFinalQuestion = createSelector(
-  questionsCount,
-  currentQuestionIndex,
-  (count, index) => count - 1 === index
-);
-
-export const questionsInProgress = createSelector(
-  currentQuestionIndex,
-  (index) => index !== null
-);
-
-export const hasAnswers = createSelector(
-  questionAnswers,
-  (answers) => answers.size > 0
+  (state) => state.launch
 );

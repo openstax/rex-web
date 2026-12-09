@@ -13,7 +13,7 @@ import { MiddlewareAPI, Store } from '../../../types';
 import { assertNotNull, assertWindow } from '../../../utils';
 import { content } from '../../routes';
 import { captureOpeningElement, clearOpeningElement } from '../../utils/focusManager';
-import { closePracticeQuestions, nextQuestion, openPracticeQuestions } from '../actions';
+import { closePracticeQuestions, openPracticeQuestions } from '../actions';
 import { modalUrlName } from '../constants';
 import * as pqSelectors from '../selectors';
 import PracticeQuestionsPopup from './PracticeQuestionsPopup';
@@ -265,62 +265,5 @@ describe('PracticeQuestions', () => {
 
     expect(track).toHaveBeenCalled();
     expect(dispatch).toHaveBeenCalledWith(closePracticeQuestions());
-  });
-
-  it('show warning prompt and tracks analytics after confirm', async() => {
-    const track = jest.spyOn(services.analytics.openClosePracticeQuestions, 'track');
-    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
-    jest.spyOn(navigation, 'match').mockReturnValue(mockMatch);
-    const spyConfirm = jest.spyOn(assertWindow(), 'confirm')
-      .mockImplementation(() => true);
-
-    store.dispatch(nextQuestion());
-
-    const { node } = renderToDom(<TestContainer services={services} store={store}>
-      <PracticeQuestionsPopup />
-    </TestContainer>);
-
-    const element = assertNotNull(node.querySelector('[data-testid=\'scroll-lock-overlay\']'), '');
-
-    const event = assertWindow().document.createEvent('MouseEvents');
-    event.initEvent('click', true, true);
-    const preventDefault = event.preventDefault = jest.fn();
-
-    element.dispatchEvent(event); // this checks for bindings using addEventListener
-    ReactTestUtils.Simulate.click(element, {preventDefault}); // this checks for react onClick prop
-
-    expect(spyConfirm)
-      .toHaveBeenCalledWith('Are you sure you want to exit this page? Your progress will not be saved.');
-    expect(track).toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith(closePracticeQuestions());
-  });
-
-  it('show warning prompt and do not tracks analytics after cancel', async() => {
-    const track = jest.spyOn(services.analytics.openClosePracticeQuestions, 'track');
-    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
-    jest.spyOn(navigation, 'match').mockReturnValue(mockMatch);
-    track.mockClear();
-    const spyConfirm = jest.spyOn(assertWindow(), 'confirm')
-      .mockImplementation(() => false);
-
-    store.dispatch(nextQuestion());
-
-    const { node } = renderToDom(<TestContainer services={services} store={store}>
-      <PracticeQuestionsPopup />
-    </TestContainer>);
-
-    const element = assertNotNull(node.querySelector('[data-testid=\'scroll-lock-overlay\']'), '');
-
-    const event = assertWindow().document.createEvent('MouseEvents');
-    event.initEvent('click', true, true);
-    const preventDefault = event.preventDefault = jest.fn();
-
-    element.dispatchEvent(event); // this checks for bindings using addEventListener
-    ReactTestUtils.Simulate.click(element, {preventDefault}); // this checks for react onClick prop
-
-    expect(spyConfirm)
-      .toHaveBeenCalledWith('Are you sure you want to exit this page? Your progress will not be saved.');
-    expect(track).not.toHaveBeenCalled();
-    expect(dispatch).not.toHaveBeenCalledWith(closePracticeQuestions());
   });
 });

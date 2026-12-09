@@ -1,19 +1,27 @@
+import { receiveUser } from '../../../auth/actions';
 import { receiveFeatureFlags } from '../../../featureFlags/actions';
 import { closeModal } from '../../../navigation/hooks/closeModalHook';
 import { openModal } from '../../../navigation/hooks/openModalHook';
 import { actionHook } from '../../../utils';
-import { closePracticeQuestions, openPracticeQuestions } from '../actions';
+import {
+  closePracticeQuestions,
+  openPracticeQuestions,
+  receiveAssessmentsApiUrl,
+  setSelectedSection,
+} from '../actions';
 import { modalUrlName } from '../constants';
+import { launchSelectedSectionHookBody } from './launchPracticeQuestions';
 import loadPracticeQuestions, { loadPracticeQuestionsSummaryHookBody } from './locationChange';
-import { setSelectedSectionHook } from './setSelectedSectionHook';
 
 export {
   loadPracticeQuestions,
 };
 
 export default [
-  setSelectedSectionHook,
+  actionHook(setSelectedSection, launchSelectedSectionHookBody),
+  actionHook(receiveUser, launchSelectedSectionHookBody),
   actionHook(receiveFeatureFlags, loadPracticeQuestionsSummaryHookBody),
+  actionHook(receiveAssessmentsApiUrl, loadPracticeQuestionsSummaryHookBody),
   actionHook(closePracticeQuestions, closeModal),
   actionHook(openPracticeQuestions, openModal(modalUrlName)),
 ];
