@@ -9,7 +9,6 @@ import { isHtmlElement, isElement } from '../../../guards';
 import {
   isTabbable,
   tabbableElementsSelector,
-  useFocusHighlight,
   useFocusLost,
   useKeyCombination,
   useOnEsc,
@@ -23,6 +22,7 @@ import { highlightKeyCombination } from '../constants';
 import { focused } from '../selectors';
 import Card from './Card';
 import { editCardVisibilityHandler, getHighlightOffset, noopKeyCombinationHandler, updateCardsPositions } from './cardUtils';
+import { useFocusHighlight } from './useFocusHighlight';
 
 export interface WrapperProps {
   hasQuery: boolean;
