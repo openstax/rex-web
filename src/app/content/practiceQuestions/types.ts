@@ -1,7 +1,6 @@
 import { LinkedArchiveTreeSection } from '../types';
 
 export interface State {
-  assessmentsApiUrl: string | null;
   summary: PracticeQuestionsSummary | null;
   selectedSection: LinkedArchiveTreeSection | null;
   launch: PracticeLaunch;

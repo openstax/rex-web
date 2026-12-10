@@ -15,12 +15,12 @@ const PracticeQuestionsPopup = () => {
   const isPracticeQuestionsOpen = useSelector(pqSelectors.isPracticeQuestionsOpen);
   const user = useSelector(authSelect.user);
 
-  // assessments saves progress as the user answers, so closing doesn't need a warning
   const close = React.useCallback((method: PopupCloseMethod) => {
     dispatch(closePracticeQuestions());
 
     trackOpenClosePQ(method);
   }, [trackOpenClosePQ, dispatch]);
+  const closeOnEscape = React.useCallback(() => close('esc'), [close]);
 
   return isPracticeQuestionsOpen ?
     <PopupDialog
@@ -33,7 +33,7 @@ const PracticeQuestionsPopup = () => {
       zIndex={theme.zIndex.highlightSummaryPopup}
       onClose={close}
     >
-      {user ? <ShowPracticeQuestions /> : <LoginForPracticeQuestions />}
+      {user ? <ShowPracticeQuestions onUnhandledEscape={closeOnEscape} /> : <LoginForPracticeQuestions />}
     </PopupDialog>
   : null;
 };

@@ -14,7 +14,6 @@ describe('practice questions reducer', () => {
   it('reduces locationChange', () => {
     const state: State = {
       ...initialState,
-      assessmentsApiUrl: '/assessments',
       launch: { launchUrl: 'https://launch', status: 'ready' },
       selectedSection: section,
       summary,
@@ -38,15 +37,8 @@ describe('practice questions reducer', () => {
 
     expect(newState).toEqual({
       ...initialState,
-      assessmentsApiUrl: '/assessments',
       summary,
     });
-  });
-
-  it('reduces receiveAssessmentsApiUrl', () => {
-    const state = reducer(initialState, actions.receiveAssessmentsApiUrl('/assessments'));
-    expect(state.assessmentsApiUrl).toEqual('/assessments');
-    expect(reducer(state, actions.receiveAssessmentsApiUrl('/assessments'))).toBe(state);
   });
 
   it('reduces receivePracticeQuestionsSummary', () => {

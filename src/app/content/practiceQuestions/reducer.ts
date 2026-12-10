@@ -7,7 +7,6 @@ import { State } from './types';
 import { getSectionAssessmentId } from './utils';
 
 export const initialState: State = {
-  assessmentsApiUrl: null,
   launch: { status: 'idle' },
   selectedSection: null,
   summary: null,
@@ -21,8 +20,6 @@ const reducer: Reducer<State, AnyAction> = (state = initialState, action): State
         launch: { status: 'idle' },
         selectedSection: null,
       };
-    case getType(actions.receiveAssessmentsApiUrl):
-      return state.assessmentsApiUrl === action.payload ? state : {...state, assessmentsApiUrl: action.payload};
     case getType(actions.receivePracticeQuestionsSummary):
       return {...state, summary: action.payload};
     case getType(actions.setSelectedSection): {

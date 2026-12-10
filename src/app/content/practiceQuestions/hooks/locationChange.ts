@@ -1,15 +1,15 @@
 import Sentry from '../../../../helpers/Sentry';
+import { assessmentsApiUrl as assessmentsApiUrlSelector } from '../../../environmentConfigs/selectors';
 import { query } from '../../../navigation/selectors';
 import { AppServices, MiddlewareAPI } from '../../../types';
 import { modalQueryParameterName } from '../../constants';
 import { isLinkedArchiveTreeSection } from '../../guards';
-import { bookAndPage } from '../../selectors';
-import { Book, Page } from '../../types';
+import { book as bookSelector, bookAndPage } from '../../selectors';
+import { Book } from '../../types';
 import { findArchiveTreeNodeById } from '../../utils/archiveTreeUtils';
 import { receivePracticeQuestionsSummary, setSelectedSection } from '../actions';
 import { modalUrlName } from '../constants';
 import {
-  assessmentsApiUrl as assessmentsApiUrlSelector,
   hasPracticeQuestions,
   practiceQuestionsEnabled,
   practiceQuestionsSummary as practiceQuestionsSummarySelector,
@@ -28,14 +28,20 @@ const loadAndDispatchSummary = async(
       assessmentType: practiceQuestionsAssessmentType,
       scope: getBookOrn(book.id),
     });
+
+    // the user may have moved to another book while this loaded
+    if (bookSelector(services.getState())?.id !== book.id) { return; }
+
     services.dispatch(receivePracticeQuestionsSummary(buildPracticeQuestionsSummary(book.id, assessments)));
   } catch (error) {
     Sentry.captureException(error);
   }
 };
 
-const setSection = (services: MiddlewareAPI & AppServices, book?: Book, page?: Page) => {
+// reads the current state, rather than what a hook saw before it awaited, so it doesn't select an outdated section
+const setSection = (services: MiddlewareAPI & AppServices) => {
   const state = services.getState();
+  const { book, page } = bookAndPage(state);
   // loading hasPracticeQuestions beacuse the state could be changed by receivePracticeQuestionsSummary
   if (
     !hasPracticeQuestions(state)
@@ -45,7 +51,8 @@ const setSection = (services: MiddlewareAPI & AppServices, book?: Book, page?: P
   ) { return; }
 
   const section = findArchiveTreeNodeById(book.tree, page.id);
-  if (section && isLinkedArchiveTreeSection(section)) {
+  // selecting the section again would launch it again
+  if (section && isLinkedArchiveTreeSection(section) && selectedSectionSelector(state)?.id !== section.id) {
     services.dispatch(setSelectedSection(section));
   }
 };
@@ -61,24 +68,18 @@ export const loadPracticeQuestionsSummaryHookBody = (services: MiddlewareAPI & A
   const isEnabled = practiceQuestionsEnabled(state);
   const assessmentsApiUrl = assessmentsApiUrlSelector(state);
   const summary = practiceQuestionsSummarySelector(state);
-  const selectedSection = selectedSectionSelector(state);
 
   if (!book || !page || !isEnabled || !assessmentsApiUrl || summary !== null) { return; }
 
   await loadAndDispatchSummary(services, book, assessmentsApiUrl);
 
-  if (!selectedSection) {
-    setSection(services, book, page);
-  }
+  setSection(services);
 };
 
 const locationChangeHookBody = (services: MiddlewareAPI & AppServices) => async() => {
-  const state = services.getState();
-  const { book, page } = bookAndPage(state);
-
   await loadPracticeQuestionsSummaryHookBody(services)();
 
-  setSection(services, book, page);
+  setSection(services);
 };
 
 export default locationChangeHookBody;

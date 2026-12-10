@@ -16,11 +16,6 @@ export const practiceQuestionsEnabled = createSelector(
   (state) => !!state[practiceQuestionsFeatureFlag]
 );
 
-export const assessmentsApiUrl = createSelector(
-  localState,
-  (state) => state.assessmentsApiUrl
-);
-
 // the summary is only for the book it was loaded for
 export const practiceQuestionsSummary = createSelector(
   localState,

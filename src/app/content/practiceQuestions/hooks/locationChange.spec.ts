@@ -11,7 +11,8 @@ import { modalQueryParameterName, practiceQuestionsFeatureFlag } from '../../con
 import { LinkedArchiveTreeSection } from '../../types';
 import { formatBookData } from '../../utils';
 import * as archiveTreeUtils from '../../utils/archiveTreeUtils';
-import { receiveAssessmentsApiUrl, receivePracticeQuestionsSummary, setSelectedSection } from '../actions';
+import { receiveAssessmentsApiUrl } from '../../../environmentConfigs/actions';
+import { receivePracticeQuestionsSummary, setSelectedSection } from '../actions';
 import { modalUrlName } from '../constants';
 import { PracticeQuestionsSummary } from '../types';
 
@@ -255,18 +256,40 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     expect(dispatch).toHaveBeenCalledWith(receivePracticeQuestionsSummary(mockSummaryResponse));
   });
 
-  it('does not dispatch setSelectedSection if it is already set', async() => {
+  it('does not select the section again if it is already selected', async() => {
     store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
     store.dispatch(receivePage({...shortPage, references: []}));
     store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
-    store.dispatch(setSelectedSection({ id: 'asd' } as any));
+    const section = archiveTreeUtils.findArchiveTreeNodeById(book.tree, shortPage.id) as LinkedArchiveTreeSection;
+    store.dispatch(setSelectedSection(section));
 
-    jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
+    jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments').mockResolvedValue(searchResults);
+    jest.spyOn(navigationSelectors, 'query').mockReturnValue({
       [modalQueryParameterName]: modalUrlName,
     });
 
     await hookBody();
 
+    expect(dispatch).toHaveBeenCalledWith(receivePracticeQuestionsSummary(mockSummaryResponse));
+    expect(dispatch).not.toHaveBeenCalledWith(setSelectedSection(expect.anything()));
+  });
+
+  it('drops the summary if the book changed while it loaded', async() => {
+    store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+    store.dispatch(receivePage({...shortPage, references: []}));
+    store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
+
+    jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments').mockImplementation(async() => {
+      store.dispatch(receiveBook({...formatBookData(book, mockCmsBook), id: 'other-book'}));
+      return searchResults;
+    });
+    jest.spyOn(navigationSelectors, 'query').mockReturnValue({
+      [modalQueryParameterName]: modalUrlName,
+    });
+
+    await hookBody();
+
+    expect(dispatch).not.toHaveBeenCalledWith(receivePracticeQuestionsSummary(expect.anything()));
     expect(dispatch).not.toHaveBeenCalledWith(setSelectedSection(expect.anything()));
   });
 

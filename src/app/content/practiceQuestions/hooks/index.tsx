@@ -1,4 +1,5 @@
 import { receiveUser } from '../../../auth/actions';
+import { receiveAssessmentsApiUrl } from '../../../environmentConfigs/actions';
 import { receiveFeatureFlags } from '../../../featureFlags/actions';
 import { closeModal } from '../../../navigation/hooks/closeModalHook';
 import { openModal } from '../../../navigation/hooks/openModalHook';
@@ -6,7 +7,6 @@ import { actionHook } from '../../../utils';
 import {
   closePracticeQuestions,
   openPracticeQuestions,
-  receiveAssessmentsApiUrl,
   setSelectedSection,
 } from '../actions';
 import { modalUrlName } from '../constants';

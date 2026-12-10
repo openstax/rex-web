@@ -4,12 +4,12 @@ import createTestStore from '../../../../test/createTestStore';
 import { book } from '../../../../test/mocks/archiveLoader';
 import { mockCmsBook } from '../../../../test/mocks/osWebLoader';
 import { receiveUser } from '../../../auth/actions';
+import { receiveAssessmentsApiUrl } from '../../../environmentConfigs/actions';
 import { MiddlewareAPI, Store } from '../../../types';
 import { receiveBook } from '../../actions';
 import { LinkedArchiveTreeSection } from '../../types';
 import { formatBookData } from '../../utils';
 import {
-  receiveAssessmentsApiUrl,
   receivePracticeLaunch,
   receivePracticeLaunchError,
   receivePracticeQuestionsSummary,
@@ -111,5 +111,19 @@ describe('launchSelectedSectionHookBody', () => {
     await hookBody();
 
     expect(launchEmbed).not.toHaveBeenCalled();
+  });
+
+  it('ignores the result of a launch that was superseded while it loaded', async() => {
+    store.dispatch(setSelectedSection(section));
+    launchEmbed.mockImplementation(async() => {
+      // eg the popup was closed and reopened, which selects the section again
+      store.dispatch(setSelectedSection(section));
+      throw new Error('slow failure');
+    });
+
+    await hookBody();
+
+    expect(dispatch).not.toHaveBeenCalledWith(receivePracticeLaunchError({ sectionId: section.id }));
+    expect(store.getState().content.practiceQuestions.launch).toEqual({ status: 'loading' });
   });
 });

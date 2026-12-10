@@ -1,10 +1,10 @@
 import Sentry from '../../../../helpers/Sentry';
 import { user as userSelector } from '../../../auth/selectors';
+import { assessmentsApiUrl as assessmentsApiUrlSelector } from '../../../environmentConfigs/selectors';
 import { AppServices, MiddlewareAPI } from '../../../types';
 import { book as bookSelector } from '../../selectors';
 import { receivePracticeLaunch, receivePracticeLaunchError } from '../actions';
 import {
-  assessmentsApiUrl as assessmentsApiUrlSelector,
   practiceLaunch as practiceLaunchSelector,
   selectedSection as selectedSectionSelector,
   selectedSectionAssessmentId,
@@ -25,11 +25,17 @@ export const launchSelectedSectionHookBody = (services: MiddlewareAPI & AppServi
   const assessmentId = selectedSectionAssessmentId(state);
   const assessmentsApiUrl = assessmentsApiUrlSelector(state);
 
+  const launch = practiceLaunchSelector(state);
+
   if (
     !book || !section || !assessmentId || !assessmentsApiUrl
     || !userSelector(state)
-    || practiceLaunchSelector(state).status !== 'loading'
+    || launch.status !== 'loading'
   ) { return; }
+
+  // selecting a section, even the same one again, starts a new loading launch, so a result is only used if
+  // the launch it was requested for is still the current one
+  const isCurrentLaunch = () => practiceLaunchSelector(services.getState()) === launch;
 
   try {
     const { launchUrl } = await services.assessmentsClient.launchEmbed(assessmentsApiUrl, {
@@ -40,9 +46,13 @@ export const launchSelectedSectionHookBody = (services: MiddlewareAPI & AppServi
       platform: practiceLaunchPlatform,
       registrationScope: book.id,
     });
-    services.dispatch(receivePracticeLaunch({ launchUrl, sectionId: section.id }));
+    if (isCurrentLaunch()) {
+      services.dispatch(receivePracticeLaunch({ launchUrl, sectionId: section.id }));
+    }
   } catch (error) {
     Sentry.captureException(error);
-    services.dispatch(receivePracticeLaunchError({ sectionId: section.id }));
+    if (isCurrentLaunch()) {
+      services.dispatch(receivePracticeLaunchError({ sectionId: section.id }));
+    }
   }
 };

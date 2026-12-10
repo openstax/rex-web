@@ -1,4 +1,4 @@
-import { receiveAssessmentsApiUrl } from '../app/content/practiceQuestions/actions';
+import { receiveAssessmentsApiUrl } from '../app/environmentConfigs/actions';
 import { receiveFeatureFlags } from '../app/featureFlags/actions';
 import { receiveMessages, updateAvailable } from '../app/notifications/actions';
 import { Messages } from '../app/notifications/types';

@@ -24,6 +24,7 @@ import PromiseCollector from '../helpers/PromiseCollector';
 import type { SessionCredential } from './auth/credentials';
 import { State as authState } from './auth/types';
 import { State as contentState } from './content/types';
+import { State as environmentConfigsState } from './environmentConfigs/types';
 import { State as errorsState } from './errors/types';
 import { State as featureFlagsState } from './featureFlags/types';
 import { State as headState } from './head/types';
@@ -33,6 +34,7 @@ import { RouterService } from './navigation/routerService';
 
 export interface AppState {
   content: contentState;
+  environmentConfigs: environmentConfigsState;
   errors: errorsState;
   featureFlags: featureFlagsState;
   head: headState;
