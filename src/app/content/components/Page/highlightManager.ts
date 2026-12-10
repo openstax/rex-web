@@ -284,7 +284,9 @@ export default (
         .map(erase(highlighter))
         ;
 
-      highlighter.clearFocusedStyles();
+      // Leaving the focused highlight selected keeps a screen reader from speaking its start twice.
+      const focusedId = getProp().focused;
+      highlighter.clearFocusedStyles(focusedId ? highlighter.getHighlight(focusedId) : undefined);
 
       focusAndScrollToHighlight(prevProps, getProp(), options);
 
