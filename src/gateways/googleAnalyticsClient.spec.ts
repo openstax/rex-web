@@ -4,10 +4,6 @@ import { campaignFromQuery, createTag, GoogleAnalyticsClient, isGA4 } from './go
 
 declare const window: Window;
 
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 describe('campaignFromQuery', () => {
   describe('defaults', () => {
     it('provides defaults for medium medium when source set but ID is not', async() => {
@@ -149,12 +145,16 @@ describe('GoogleAnalyticsClient', () => {
   describe('trackPageView', () => {
 
     describe('called before tracking ID set', () => {
-      it('saves the commands and sends them after tag IDs set', async() => {
+      // Fake timers also fake Date, so the queue time is exactly the time advanced.
+      beforeEach(() => jest.useFakeTimers('modern'));
+      afterEach(() => jest.useRealTimers());
+
+      it('saves the commands and sends them after tag IDs set', () => {
         client.trackPageView('/some/path');
         expect(mockGtag).not.toHaveBeenCalled();
 
-        const sleepMs: number = 5;
-        await sleep(sleepMs);
+        const waitMs = 5;
+        jest.advanceTimersByTime(waitMs);
 
         expect(client.getPendingCommands().length).toBe(1);
 
@@ -162,7 +162,7 @@ describe('GoogleAnalyticsClient', () => {
         expect(mockGtag).toHaveBeenCalledWith('event', 'page_view', {
           page_path: '/some/path', queue_time: expect.any(Number), send_to: 'foo',
         });
-        expect(mockGtag.mock.calls[1][2].queue_time).toBeGreaterThanOrEqual(sleepMs);
+        expect(mockGtag.mock.calls[1][2].queue_time).toBe(waitMs);
 
         expect(client.getPendingCommands().length).toBe(0);
       });
