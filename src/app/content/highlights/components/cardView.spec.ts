@@ -8,6 +8,7 @@ describe('chooseCardView', () => {
     editing: false,
     authenticated: true,
     shouldFocusCard: false,
+    hasUnsavedNote: false,
   };
 
   const cases: Array<[string, Partial<typeof state>, CardView]> = [
@@ -36,6 +37,13 @@ describe('chooseCardView', () => {
     ['shows the create prompt to a logged in user', {}, 'createPrompt'],
     ['shows the create prompt while editing a highlight that has no note', { editing: true }, 'createPrompt'],
     ['shows the editor once the card is asked to take focus', { shouldFocusCard: true }, 'editor'],
+    ['keeps the editor open while there is an unsaved note', { hasUnsavedNote: true }, 'editor'],
+    ['shows nothing for an unsaved note when the highlight is not focused', {
+      hasUnsavedNote: true, isActive: false,
+    }, 'none'],
+    ['shows the login box to a logged out user even with an unsaved note', {
+      hasUnsavedNote: true, authenticated: false,
+    }, 'login'],
   ];
 
   cases.forEach(([name, overrides, expected]) => {
