@@ -20,6 +20,7 @@ import { highlightStyles } from '../../constants';
 import { formatBookData } from '../../utils';
 import { assertDocument } from '../../../utils';
 import { focusHighlight, receiveHighlights } from '../actions';
+import * as selectHighlights from '../selectors';
 import { HighlightData } from '../types';
 import Card from './Card';
 
@@ -89,7 +90,7 @@ describe('Card views', () => {
     if (active) {
       store.dispatch(focusHighlight(highlight.id));
     }
-    act(() => {
+    const draw = (focusCard: boolean) => act(() => {
       ReactDOM.render(
         <TestContainer store={store}>
           <ConfirmationToastProvider>
@@ -99,14 +100,15 @@ describe('Card views', () => {
               highlight={highlight as unknown as Highlight}
               highlightOffsets={{ top: 0, bottom: 0 }}
               onHeightChange={jest.fn()}
-              shouldFocusCard={shouldFocusCard}
+              shouldFocusCard={focusCard}
             />
           </ConfirmationToastProvider>
         </TestContainer>,
         container
       );
     });
-    return { store, highlight };
+    draw(shouldFocusCard);
+    return { store, highlight, draw };
   };
 
   const chooseEdit = () => {
@@ -219,6 +221,29 @@ describe('Card views', () => {
 
     expect(container.querySelector('[data-testid="confirm-delete"]')).toBeNull();
     expect(assertDocument().activeElement).toBe(textarea);
+  });
+
+  it('keeps the typed note and the unsaved flag when focus leaves the card', () => {
+    const { store, draw } = render({ data: { color: style }, active: true, loggedIn: true, shouldFocusCard: true });
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+    textarea.value = 'a new note';
+    act(() => { Simulate.change(textarea); });
+    expect(selectHighlights.hasUnsavedHighlight(store.getState())).toBe(true);
+
+    draw(false);
+
+    expect(viewOf(container)).toBe('editor');
+    expect((container.querySelector('textarea') as HTMLTextAreaElement).value).toBe('a new note');
+    expect(selectHighlights.hasUnsavedHighlight(store.getState())).toBe(true);
+  });
+
+  it('returns to the create prompt when focus leaves a card that has no unsaved note', () => {
+    const { draw } = render({ data: { color: style }, active: true, loggedIn: true, shouldFocusCard: true });
+    expect(viewOf(container)).toBe('editor');
+
+    draw(false);
+
+    expect(viewOf(container)).toBe('createPrompt');
   });
 
   it('shows the note again when the highlight loses focus while it is being edited', () => {
