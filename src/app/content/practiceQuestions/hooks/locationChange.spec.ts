@@ -378,7 +378,7 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     expect(dispatch).toHaveBeenCalledWith(receivePracticeQuestionsSummary(mockSummaryResponse));
   });
 
-  it('searches again after a search fails', async() => {
+  it('does not search again after a search fails', async() => {
     store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
     store.dispatch(receivePage({...shortPage, references: []}));
     store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
@@ -390,8 +390,8 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     await hookBody();
     await hookBody();
 
-    expect(search).toHaveBeenCalledTimes(2);
-    expect(dispatch).toHaveBeenCalledWith(receivePracticeQuestionsSummary(mockSummaryResponse));
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(dispatch).not.toHaveBeenCalledWith(receivePracticeQuestionsSummary(mockSummaryResponse));
   });
 
   it('keeps the assessments url and loads the new book\'s summary after changing books', async() => {

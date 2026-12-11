@@ -17,9 +17,6 @@ const reducer: Reducer<State, AnyAction> = (state = initialState, action): State
   switch (action.type) {
     case getType(actions.requestPracticeQuestionsSummary):
       return {...state, summaryRequestedFor: action.payload};
-    case getType(actions.receivePracticeQuestionsSummaryError):
-      // let a later trigger search again
-      return state.summaryRequestedFor === action.payload ? {...state, summaryRequestedFor: null} : state;
     case getType(actions.receivePracticeQuestionsSummary):
       return {...state, summary: action.payload, summaryRequestedFor: null};
     case getType(actions.setSelectedSection):

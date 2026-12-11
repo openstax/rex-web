@@ -7,7 +7,6 @@ import { Book } from '../../types';
 import { findArchiveTreeNodeById } from '../../utils/archiveTreeUtils';
 import {
   receivePracticeQuestionsSummary,
-  receivePracticeQuestionsSummaryError,
   requestPracticeQuestionsSummary,
   resetPracticeLaunch,
   setSelectedSection,
@@ -42,8 +41,8 @@ const loadAndDispatchSummary = async(
 
     services.dispatch(receivePracticeQuestionsSummary(buildPracticeQuestionsSummary(book.id, assessments)));
   } catch (error) {
+    // the request marker stays, so a failed search isn't retried until the book loads again
     Sentry.captureException(error);
-    services.dispatch(receivePracticeQuestionsSummaryError(book.id));
   }
 };
 

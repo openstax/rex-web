@@ -2,7 +2,8 @@ import { LinkedArchiveTreeSection } from '../types';
 
 export interface State {
   summary: PracticeQuestionsSummary | null;
-  // the book whose summary search is in the air, so other triggers don't search again
+  // the book whose summary search is in the air or failed, so other triggers (including environment.json's
+  // polling) don't search again. changing books resets it.
   summaryRequestedFor: string | null;
   selectedSection: LinkedArchiveTreeSection | null;
   launch: PracticeLaunch;

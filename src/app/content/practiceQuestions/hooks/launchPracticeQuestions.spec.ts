@@ -16,6 +16,7 @@ import {
   requestPracticeLaunch,
   setSelectedSection,
 } from '../actions';
+import * as pqSelectors from '../selectors';
 import { launchHookBody, requestSelectedSectionLaunch } from './launchPracticeQuestions';
 
 const section = { id: 'section-id', title: 'section' } as LinkedArchiveTreeSection;
@@ -54,13 +55,30 @@ describe('practice question launches', () => {
 
   beforeEach(() => setup());
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   describe('requestSelectedSectionLaunch', () => {
+    beforeEach(() => {
+      jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
+    });
+
     it('requests a launch of the selected section', () => {
       store.dispatch(setSelectedSection(section));
 
       requestSelectedSectionLaunch(helpers);
 
       expect(dispatch).toHaveBeenCalledWith(requestPracticeLaunch({ sectionId: section.id }));
+    });
+
+    it('does not launch while the popup is closed', () => {
+      jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(false);
+      store.dispatch(setSelectedSection(section));
+
+      requestSelectedSectionLaunch(helpers);
+
+      expect(dispatch).not.toHaveBeenCalled();
     });
 
     it('waits for a user', () => {

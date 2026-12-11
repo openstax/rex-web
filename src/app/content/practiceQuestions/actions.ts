@@ -9,9 +9,6 @@ export const setSelectedSection = createStandardAction(
 export const requestPracticeQuestionsSummary = createStandardAction(
   'Content/PracticeQuestions/Summary/request'
 )<string>();
-export const receivePracticeQuestionsSummaryError = createStandardAction(
-  'Content/PracticeQuestions/Summary/receiveError'
-)<string>();
 export const receivePracticeQuestionsSummary = createStandardAction(
   'Content/PracticeQuestions/Summary/receive'
 )<PracticeQuestionsSummary>();

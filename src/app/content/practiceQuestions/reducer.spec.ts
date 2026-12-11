@@ -52,13 +52,6 @@ describe('practice questions reducer', () => {
       expect(state.summary).toEqual(summary);
       expect(state.summaryRequestedFor).toEqual(null);
     });
-
-    it('reduces receivePracticeQuestionsSummaryError for the requested book', () => {
-      const state = { ...initialState, summaryRequestedFor: 'book-id' };
-      expect(reducer(state, actions.receivePracticeQuestionsSummaryError('book-id')).summaryRequestedFor)
-        .toEqual(null);
-      expect(reducer(state, actions.receivePracticeQuestionsSummaryError('other-book'))).toBe(state);
-    });
   });
 
   describe('setSelectedSection', () => {

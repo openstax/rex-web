@@ -9,6 +9,7 @@ import {
   requestPracticeLaunch,
 } from '../actions';
 import {
+  isPracticeQuestionsOpen,
   practiceLaunch as practiceLaunchSelector,
   selectedSection as selectedSectionSelector,
   selectedSectionAssessmentId,
@@ -18,16 +19,17 @@ import {
 export const practiceLaunchPlatform = 'rex';
 
 /*
- * Requests a launch of the selected section, if it has an assessment and nothing has launched it yet. A launch
- * needs a user, so this runs when a section is selected, when the user is received (the popup can open before we
- * know who is logged in), and when the popup opens on the section that is already selected.
+ * Requests a launch of the selected section, if the popup is open, the section has an assessment and nothing has
+ * launched it yet. A launch needs a user, so this runs when a section is selected, when the user is received (the
+ * popup can open before we know who is logged in), and when the popup opens on the section that is already selected.
  */
 export const requestSelectedSectionLaunch = (services: MiddlewareAPI & AppServices) => {
   const state = services.getState();
   const section = selectedSectionSelector(state);
 
   if (
-    !section || !selectedSectionAssessmentId(state) || !assessmentsApiUrlSelector(state)
+    !isPracticeQuestionsOpen(state)
+    || !section || !selectedSectionAssessmentId(state) || !assessmentsApiUrlSelector(state)
     || !userSelector(state)
     || practiceLaunchSelector(state).status !== 'idle'
   ) { return; }
