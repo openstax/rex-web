@@ -33,7 +33,10 @@ const PracticeQuestionsPopup = () => {
       zIndex={theme.zIndex.highlightSummaryPopup}
       onClose={close}
     >
-      {user ? <ShowPracticeQuestions onUnhandledEscape={closeOnEscape} /> : <LoginForPracticeQuestions />}
+      {(popUpRef) => user
+        ? <ShowPracticeQuestions dialogRef={popUpRef} onUnhandledEscape={closeOnEscape} />
+        : <LoginForPracticeQuestions />
+      }
     </PopupDialog>
   : null;
 };

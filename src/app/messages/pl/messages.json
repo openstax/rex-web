@@ -166,6 +166,7 @@
   "i18n:practice-questions:popup:filters:filter-by:aria-label": "Wybierz Ćwiczenia wg {filter}",
   "i18n:practice-questions:popup:launch-error": "Nie udało się wczytać ćwiczeń. Spróbuj ponownie później.",
   "i18n:practice-questions:popup:login-text": "<a href=\"{loginLink}\">Zaloguj się,</a> żeby ćwiczyć z pytaniami do tej sekcji.",
+  "i18n:practice-questions:popup:frame-title": "Ćwiczenia: {section}",
   "i18n:practice-questions:popup:heading": "Ćwiczenia",
   "i18n:prevnext:next:aria-label": "Następna strona",
   "i18n:prevnext:next:text": "Następna",

@@ -3,7 +3,6 @@ import { getType } from 'typesafe-actions';
 import { AnyAction } from '../../types';
 import * as actions from './actions';
 import { State } from './types';
-import { getSectionAssessmentId } from './utils';
 
 export const initialState: State = {
   launch: { status: 'idle' },
@@ -12,8 +11,8 @@ export const initialState: State = {
   summaryRequestedFor: null,
 };
 
-// navigating within the book changes nothing here, opening the popup matches the selection to the page.
-// changing books resets the whole content state.
+// navigating within the book changes nothing here: opening the popup matches the selection to the page and
+// launches it, closing it resets the launch. changing books resets the whole content state.
 const reducer: Reducer<State, AnyAction> = (state = initialState, action): State => {
   switch (action.type) {
     case getType(actions.requestPracticeQuestionsSummary):
@@ -23,16 +22,15 @@ const reducer: Reducer<State, AnyAction> = (state = initialState, action): State
       return state.summaryRequestedFor === action.payload ? {...state, summaryRequestedFor: null} : state;
     case getType(actions.receivePracticeQuestionsSummary):
       return {...state, summary: action.payload, summaryRequestedFor: null};
-    case getType(actions.setSelectedSection): {
-      const section = action.payload;
-      // the launch hook starts loading sections that have an assessment, sections without one show the empty screen
-      const hasAssessment = Boolean(section && state.summary && getSectionAssessmentId(state.summary, section.id));
-      return {
-        ...state,
-        launch: hasAssessment ? { status: 'loading' } : { status: 'idle' },
-        selectedSection: section,
-      };
-    }
+    case getType(actions.setSelectedSection):
+      return {...state, launch: { status: 'idle' }, selectedSection: action.payload};
+    case getType(actions.requestPracticeLaunch):
+      // a new object for every request, so the launch hook can tell a superseded launch's result
+      return state.selectedSection?.id === action.payload.sectionId
+        ? {...state, launch: { status: 'loading' }}
+        : state;
+    case getType(actions.resetPracticeLaunch):
+      return state.launch.status === 'idle' ? state : {...state, launch: { status: 'idle' }};
     case getType(actions.receivePracticeLaunch):
       // ignore launches for a section that is no longer selected
       return state.selectedSection?.id === action.payload.sectionId

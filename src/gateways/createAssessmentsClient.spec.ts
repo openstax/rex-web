@@ -68,16 +68,30 @@ describe('createAssessmentsClient', () => {
     });
   });
 
-  describe('launch urls', () => {
-    it('caches launch urls by assessment, per client', () => {
+  describe('cachedLaunchUrl', () => {
+    const payload = { assessmentId: 'a1', bookId: 'book-id', platform: 'rex', registrationScope: 'book-id' };
+
+    it('caches the last launch url of each assessment, per client', async() => {
       const client = createAssessmentsClient();
+      expect(client.cachedLaunchUrl('a1')).toBeUndefined();
 
-      expect(client.getLaunchUrl('a1')).toBeUndefined();
-      client.setLaunchUrl('a1', 'https://launch/1');
-      client.setLaunchUrl('a1', 'https://launch/2');
+      fetchMock
+        .mockReturnValueOnce(mockResponse(201, { launchUrl: 'https://launch/1', token: 't1' }))
+        .mockReturnValueOnce(mockResponse(201, { launchUrl: 'https://launch/2', token: 't2' }));
+      await client.launchEmbed('/apps/assessments', payload);
+      await client.launchEmbed('/apps/assessments', payload);
 
-      expect(client.getLaunchUrl('a1')).toEqual('https://launch/2');
-      expect(createAssessmentsClient().getLaunchUrl('a1')).toBeUndefined();
+      expect(client.cachedLaunchUrl('a1')).toEqual('https://launch/2');
+      expect(createAssessmentsClient().cachedLaunchUrl('a1')).toBeUndefined();
+    });
+
+    it('doesn\'t cache a failed launch', async() => {
+      const client = createAssessmentsClient();
+      fetchMock.mockReturnValueOnce(mockResponse(401, {}));
+
+      await expect(client.launchEmbed('/apps/assessments', payload)).rejects.toThrow();
+
+      expect(client.cachedLaunchUrl('a1')).toBeUndefined();
     });
   });
 });

@@ -13,23 +13,23 @@ import {
   receivePracticeLaunch,
   receivePracticeLaunchError,
   receivePracticeQuestionsSummary,
+  requestPracticeLaunch,
   setSelectedSection,
 } from '../actions';
-import { launchSelectedSectionHookBody } from './launchPracticeQuestions';
+import { launchHookBody, requestSelectedSectionLaunch } from './launchPracticeQuestions';
 
 const section = { id: 'section-id', title: 'section' } as LinkedArchiveTreeSection;
 const user = {
   firstName: 'test', isNotGdprLocation: true, lastName: 'test', source: 'accounts' as const, uuid: 'some_uuid',
 };
 
-describe('launchSelectedSectionHookBody', () => {
+describe('practice question launches', () => {
   let store: Store;
   let dispatch: jest.SpyInstance;
   let helpers: ReturnType<typeof createTestServices> & MiddlewareAPI;
-  let hookBody: ReturnType<typeof launchSelectedSectionHookBody>;
   let launchEmbed: jest.SpyInstance;
 
-  beforeEach(() => {
+  const setup = ({ withUser = true } = {}) => {
     store = createTestStore();
     helpers = {
       ...createTestServices(),
@@ -45,97 +45,121 @@ describe('launchSelectedSectionHookBody', () => {
       assessmentIds: { [section.id]: 'assessment-id' },
       bookId: book.id,
     }));
-    store.dispatch(receiveUser(user));
+    if (withUser) {
+      store.dispatch(receiveUser(user));
+    }
 
     dispatch = jest.spyOn(helpers, 'dispatch');
-    hookBody = launchSelectedSectionHookBody(helpers);
-  });
+  };
 
-  it('launches the selected section\'s assessment for the book', async() => {
-    store.dispatch(setSelectedSection(section));
+  beforeEach(() => setup());
 
-    await hookBody();
-
-    expect(launchEmbed).toHaveBeenCalledWith('/apps/assessments', {
-      assessmentId: 'assessment-id',
-      bookId: book.id,
-      options: { unlimited_attempts: true },
-      platform: 'rex',
-      registrationScope: book.id,
-    });
-    expect(helpers.assessmentsClient.getLaunchUrl('assessment-id')).toEqual('https://launch/url');
-    expect(dispatch).toHaveBeenCalledWith(receivePracticeLaunch({ sectionId: section.id }));
-  });
-
-  it('reports launch failures', async() => {
-    const error = new Error('nope');
-    launchEmbed.mockRejectedValue(error);
-    store.dispatch(setSelectedSection(section));
-
-    await hookBody();
-
-    expect(Sentry.captureException).toHaveBeenCalledWith(error);
-    expect(dispatch).toHaveBeenCalledWith(receivePracticeLaunchError({ sectionId: section.id }));
-  });
-
-  it('waits for a user', async() => {
-    store = createTestStore();
-    helpers = { ...helpers, dispatch: store.dispatch, getState: store.getState };
-    store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
-    store.dispatch(receiveAssessmentsApiUrl('/apps/assessments'));
-    store.dispatch(receivePracticeQuestionsSummary({
-      assessmentIds: { [section.id]: 'assessment-id' },
-      bookId: book.id,
-    }));
-    store.dispatch(setSelectedSection(section));
-
-    await launchSelectedSectionHookBody(helpers)();
-
-    expect(launchEmbed).not.toHaveBeenCalled();
-  });
-
-  it('does not launch a section without an assessment', async() => {
-    store.dispatch(setSelectedSection({ id: 'other-section', title: 'other' } as LinkedArchiveTreeSection));
-
-    await hookBody();
-
-    expect(launchEmbed).not.toHaveBeenCalled();
-  });
-
-  it('does not launch again once the launch isn\'t loading', async() => {
-    store.dispatch(setSelectedSection(section));
-    store.dispatch(receivePracticeLaunch({ sectionId: section.id }));
-
-    await hookBody();
-
-    expect(launchEmbed).not.toHaveBeenCalled();
-  });
-
-  it('ignores the result of a launch that was superseded while it loaded', async() => {
-    store.dispatch(setSelectedSection(section));
-    launchEmbed.mockImplementation(async() => {
-      // eg the popup was closed and reopened, which selects the section again
+  describe('requestSelectedSectionLaunch', () => {
+    it('requests a launch of the selected section', () => {
       store.dispatch(setSelectedSection(section));
-      throw new Error('slow failure');
+
+      requestSelectedSectionLaunch(helpers);
+
+      expect(dispatch).toHaveBeenCalledWith(requestPracticeLaunch({ sectionId: section.id }));
     });
 
-    await hookBody();
+    it('waits for a user', () => {
+      setup({ withUser: false });
+      store.dispatch(setSelectedSection(section));
 
-    expect(dispatch).not.toHaveBeenCalledWith(receivePracticeLaunchError({ sectionId: section.id }));
-    expect(store.getState().content.practiceQuestions.launch).toEqual({ status: 'loading' });
+      requestSelectedSectionLaunch(helpers);
+
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it('does not request a launch for a section without an assessment', () => {
+      store.dispatch(setSelectedSection({ id: 'other-section', title: 'other' } as LinkedArchiveTreeSection));
+
+      requestSelectedSectionLaunch(helpers);
+
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it('does not request another launch once one is under way', () => {
+      store.dispatch(setSelectedSection(section));
+      store.dispatch(requestPracticeLaunch({ sectionId: section.id }));
+
+      requestSelectedSectionLaunch(helpers);
+
+      expect(dispatch).not.toHaveBeenCalled();
+    });
   });
 
-  it('ignores a successful launch that was superseded while it loaded', async() => {
-    store.dispatch(setSelectedSection(section));
-    launchEmbed.mockImplementation(async() => {
+  describe('launchHookBody', () => {
+    const launch = () => launchHookBody(helpers)(requestPracticeLaunch({ sectionId: section.id }));
+
+    beforeEach(() => {
       store.dispatch(setSelectedSection(section));
-      return { launchUrl: 'https://launch/stale', token: 'token' };
+      store.dispatch(requestPracticeLaunch({ sectionId: section.id }));
     });
 
-    await hookBody();
+    it('launches the selected section\'s assessment for the book', async() => {
+      await launch();
 
-    expect(dispatch).not.toHaveBeenCalledWith(receivePracticeLaunch(expect.anything()));
-    expect(helpers.assessmentsClient.getLaunchUrl('assessment-id')).toBeUndefined();
-    expect(store.getState().content.practiceQuestions.launch).toEqual({ status: 'loading' });
+      expect(launchEmbed).toHaveBeenCalledWith('/apps/assessments', {
+        assessmentId: 'assessment-id',
+        bookId: book.id,
+        options: { unlimited_attempts: true },
+        platform: 'rex',
+        registrationScope: book.id,
+      });
+      expect(dispatch).toHaveBeenCalledWith(receivePracticeLaunch({ sectionId: section.id }));
+    });
+
+    it('reports launch failures', async() => {
+      const error = new Error('nope');
+      launchEmbed.mockRejectedValue(error);
+
+      await launch();
+
+      expect(Sentry.captureException).toHaveBeenCalledWith(error);
+      expect(dispatch).toHaveBeenCalledWith(receivePracticeLaunchError({ sectionId: section.id }));
+    });
+
+    it('does not launch a request for a section that is no longer selected', async() => {
+      store.dispatch(setSelectedSection({ id: 'other-section', title: 'other' } as LinkedArchiveTreeSection));
+
+      await launch();
+
+      expect(launchEmbed).not.toHaveBeenCalled();
+    });
+
+    it('does not launch once the launch isn\'t loading', async() => {
+      store.dispatch(receivePracticeLaunch({ sectionId: section.id }));
+
+      await launch();
+
+      expect(launchEmbed).not.toHaveBeenCalled();
+    });
+
+    it('ignores the result of a launch that was superseded while it loaded', async() => {
+      launchEmbed.mockImplementation(async() => {
+        // eg the popup was closed and reopened, which requests a new launch
+        store.dispatch(requestPracticeLaunch({ sectionId: section.id }));
+        throw new Error('slow failure');
+      });
+
+      await launch();
+
+      expect(dispatch).not.toHaveBeenCalledWith(receivePracticeLaunchError({ sectionId: section.id }));
+      expect(store.getState().content.practiceQuestions.launch).toEqual({ status: 'loading' });
+    });
+
+    it('ignores a successful launch that was superseded while it loaded', async() => {
+      launchEmbed.mockImplementation(async() => {
+        store.dispatch(requestPracticeLaunch({ sectionId: section.id }));
+        return { launchUrl: 'https://launch/stale', token: 'token' };
+      });
+
+      await launch();
+
+      expect(dispatch).not.toHaveBeenCalledWith(receivePracticeLaunch(expect.anything()));
+      expect(store.getState().content.practiceQuestions.launch).toEqual({ status: 'loading' });
+    });
   });
 });

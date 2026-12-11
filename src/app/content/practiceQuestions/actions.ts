@@ -16,6 +16,11 @@ export const receivePracticeQuestionsSummary = createStandardAction(
   'Content/PracticeQuestions/Summary/receive'
 )<PracticeQuestionsSummary>();
 
+export const requestPracticeLaunch = createStandardAction(
+  'Content/PracticeQuestions/Launch/request'
+)<{ sectionId: string }>();
+// the popup closed, so the next time it opens it launches again
+export const resetPracticeLaunch = createStandardAction('Content/PracticeQuestions/Launch/reset')<void>();
 export const receivePracticeLaunch = createStandardAction(
   'Content/PracticeQuestions/Launch/receive'
 )<PracticeLaunchResult>();

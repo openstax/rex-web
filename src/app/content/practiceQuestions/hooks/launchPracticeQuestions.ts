@@ -1,9 +1,13 @@
 import Sentry from '../../../../helpers/Sentry';
 import { user as userSelector } from '../../../auth/selectors';
 import { assessmentsApiUrl as assessmentsApiUrlSelector } from '../../../environmentConfigs/selectors';
-import { AppServices, MiddlewareAPI } from '../../../types';
+import { ActionHookBody, AppServices, MiddlewareAPI } from '../../../types';
 import { book as bookSelector } from '../../selectors';
-import { receivePracticeLaunch, receivePracticeLaunchError } from '../actions';
+import {
+  receivePracticeLaunch,
+  receivePracticeLaunchError,
+  requestPracticeLaunch,
+} from '../actions';
 import {
   practiceLaunch as practiceLaunchSelector,
   selectedSection as selectedSectionSelector,
@@ -14,31 +18,45 @@ import {
 export const practiceLaunchPlatform = 'rex';
 
 /*
- * Launches the selected section's assessment, once there is a user to launch it for. Selecting a section that
- * has an assessment puts the launch in loading, so this runs both when a section is selected and when the user
- * is received, for when the popup opens before we know who is logged in.
+ * Requests a launch of the selected section, if it has an assessment and nothing has launched it yet. A launch
+ * needs a user, so this runs when a section is selected, when the user is received (the popup can open before we
+ * know who is logged in), and when the popup opens on the section that is already selected.
  */
-export const launchSelectedSectionHookBody = (services: MiddlewareAPI & AppServices) => async() => {
+export const requestSelectedSectionLaunch = (services: MiddlewareAPI & AppServices) => {
+  const state = services.getState();
+  const section = selectedSectionSelector(state);
+
+  if (
+    !section || !selectedSectionAssessmentId(state) || !assessmentsApiUrlSelector(state)
+    || !userSelector(state)
+    || practiceLaunchSelector(state).status !== 'idle'
+  ) { return; }
+
+  services.dispatch(requestPracticeLaunch({ sectionId: section.id }));
+};
+
+export const requestSelectedSectionLaunchHookBody = (services: MiddlewareAPI & AppServices) => () =>
+  requestSelectedSectionLaunch(services);
+
+export const launchHookBody: ActionHookBody<typeof requestPracticeLaunch> = (services) => async({ payload }) => {
   const state = services.getState();
   const book = bookSelector(state);
-  const section = selectedSectionSelector(state);
   const assessmentId = selectedSectionAssessmentId(state);
   const assessmentsApiUrl = assessmentsApiUrlSelector(state);
-
   const launch = practiceLaunchSelector(state);
 
   if (
-    !book || !section || !assessmentId || !assessmentsApiUrl
-    || !userSelector(state)
+    !book || !assessmentId || !assessmentsApiUrl
+    || selectedSectionSelector(state)?.id !== payload.sectionId
     || launch.status !== 'loading'
   ) { return; }
 
-  // selecting a section, even the same one again, starts a new loading launch, so a result is only used if
-  // the launch it was requested for is still the current one
+  // every request starts a new loading launch, so a result is only used if its launch is still the current one
   const isCurrentLaunch = () => practiceLaunchSelector(services.getState()) === launch;
 
   try {
-    const { launchUrl } = await services.assessmentsClient.launchEmbed(assessmentsApiUrl, {
+    // the client caches the launch url, which carries the launch token, so it stays out of redux
+    await services.assessmentsClient.launchEmbed(assessmentsApiUrl, {
       assessmentId,
       bookId: book.id,
       // practice is never graded, so students can keep retrying
@@ -47,14 +65,12 @@ export const launchSelectedSectionHookBody = (services: MiddlewareAPI & AppServi
       registrationScope: book.id,
     });
     if (isCurrentLaunch()) {
-      // cache first: moving the launch from loading to ready is what makes the frame read it
-      services.assessmentsClient.setLaunchUrl(assessmentId, launchUrl);
-      services.dispatch(receivePracticeLaunch({ sectionId: section.id }));
+      services.dispatch(receivePracticeLaunch({ sectionId: payload.sectionId }));
     }
   } catch (error) {
     Sentry.captureException(error);
     if (isCurrentLaunch()) {
-      services.dispatch(receivePracticeLaunchError({ sectionId: section.id }));
+      services.dispatch(receivePracticeLaunchError({ sectionId: payload.sectionId }));
     }
   }
 };

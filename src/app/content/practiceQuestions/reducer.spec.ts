@@ -62,25 +62,42 @@ describe('practice questions reducer', () => {
   });
 
   describe('setSelectedSection', () => {
-    it('starts loading the launch for a section with an assessment', () => {
-      const state = reducer({ ...initialState, summary }, actions.setSelectedSection(section));
-      expect(state.selectedSection).toBe(section);
-      expect(state.launch).toEqual({ status: 'loading' });
-    });
-
-    it('does not load a launch for a section without an assessment', () => {
+    it('selects the section and resets the launch', () => {
       const state = reducer(
-        { ...initialState, launch: { status: 'error' }, summary },
+        { ...initialState, launch: { status: 'ready' }, summary },
         actions.setSelectedSection(otherSection)
       );
       expect(state.selectedSection).toBe(otherSection);
       expect(state.launch).toEqual({ status: 'idle' });
     });
+  });
 
-    it('does not load a launch without a summary or section', () => {
-      expect(reducer(initialState, actions.setSelectedSection(section)).launch).toEqual({ status: 'idle' });
-      expect(reducer({ ...initialState, summary }, actions.setSelectedSection(null)).launch)
-        .toEqual({ status: 'idle' });
+  describe('requestPracticeLaunch', () => {
+    it('starts a new loading launch for the selected section', () => {
+      const selected: State = { ...initialState, launch: { status: 'loading' }, selectedSection: section, summary };
+      const state = reducer(selected, actions.requestPracticeLaunch({ sectionId: section.id }));
+      expect(state.launch).toEqual({ status: 'loading' });
+      expect(state.launch).not.toBe(selected.launch);
+    });
+
+    it('ignores a request for a section that isn\'t selected', () => {
+      const selected: State = { ...initialState, selectedSection: section, summary };
+      expect(reducer(selected, actions.requestPracticeLaunch({ sectionId: otherSection.id }))).toBe(selected);
+    });
+  });
+
+  describe('resetPracticeLaunch', () => {
+    it('resets the launch and keeps the selection', () => {
+      const state = reducer(
+        { ...initialState, launch: { status: 'ready' }, selectedSection: section, summary },
+        actions.resetPracticeLaunch()
+      );
+      expect(state.launch).toEqual({ status: 'idle' });
+      expect(state.selectedSection).toBe(section);
+    });
+
+    it('keeps an idle launch as is', () => {
+      expect(reducer(initialState, actions.resetPracticeLaunch())).toBe(initialState);
     });
   });
 

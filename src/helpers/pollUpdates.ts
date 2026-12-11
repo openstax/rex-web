@@ -51,7 +51,6 @@ const processEnvironment = (store: Store, environment: Environment) => {
   if (environment.configs) {
     processGoogleAnalyticsIds(environment.configs);
     processQuasarConfigs(environment.configs);
-    // before the feature flags, so their hooks can find the url
     processAssessmentsConfigs(store, environment.configs);
     processFeatureFlags(store, environment.configs.feature_flags);
   }

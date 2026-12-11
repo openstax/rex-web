@@ -7,10 +7,11 @@ import { actionHook } from '../../../utils';
 import {
   closePracticeQuestions,
   openPracticeQuestions,
+  requestPracticeLaunch,
   setSelectedSection,
 } from '../actions';
 import { modalUrlName } from '../constants';
-import { launchSelectedSectionHookBody } from './launchPracticeQuestions';
+import { launchHookBody, requestSelectedSectionLaunchHookBody } from './launchPracticeQuestions';
 import loadPracticeQuestions, { loadPracticeQuestionsSummaryHookBody } from './locationChange';
 
 export {
@@ -18,8 +19,9 @@ export {
 };
 
 export default [
-  actionHook(setSelectedSection, launchSelectedSectionHookBody),
-  actionHook(receiveUser, launchSelectedSectionHookBody),
+  actionHook(setSelectedSection, requestSelectedSectionLaunchHookBody),
+  actionHook(receiveUser, requestSelectedSectionLaunchHookBody),
+  actionHook(requestPracticeLaunch, launchHookBody),
   actionHook(receiveFeatureFlags, loadPracticeQuestionsSummaryHookBody),
   actionHook(receiveAssessmentsApiUrl, loadPracticeQuestionsSummaryHookBody),
   actionHook(closePracticeQuestions, closeModal),

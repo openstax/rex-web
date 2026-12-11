@@ -169,6 +169,7 @@
   "i18n:practice-questions:popup:filters:filter-by:aria-label": "Select Practice Questions by {filter}",
   "i18n:practice-questions:popup:launch-error": "Practice questions couldn't be loaded. Please try again later.",
   "i18n:practice-questions:popup:login-text": "<a href=\"{loginLink}\">Log in</a> to practice with questions for this section.",
+  "i18n:practice-questions:popup:frame-title": "Practice questions: {section}",
   "i18n:practice-questions:popup:heading": "Practice Questions",
   "i18n:prevnext:next:aria-label": "Next Page",
   "i18n:prevnext:next:text": "Next",

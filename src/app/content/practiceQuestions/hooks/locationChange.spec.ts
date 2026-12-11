@@ -5,26 +5,30 @@ import { book, shortPage } from '../../../../test/mocks/archiveLoader';
 import { mockCmsBook } from '../../../../test/mocks/osWebLoader';
 import { receiveFeatureFlags } from '../../../featureFlags/actions';
 import { locationChange } from '../../../navigation/actions';
-import * as navigationSelectors from '../../../navigation/selectors';
 import { MiddlewareAPI, Store } from '../../../types';
 import { assertWindow } from '../../../utils';
 import { receiveBook, receivePage } from '../../actions';
-import { modalQueryParameterName, practiceQuestionsFeatureFlag } from '../../constants';
+import { practiceQuestionsFeatureFlag } from '../../constants';
 import { content } from '../../routes';
 import { LinkedArchiveTreeSection } from '../../types';
 import { formatBookData } from '../../utils';
 import * as archiveTreeUtils from '../../utils/archiveTreeUtils';
+import { receiveUser } from '../../../auth/actions';
 import { receiveAssessmentsApiUrl } from '../../../environmentConfigs/actions';
 import {
   receivePracticeLaunch,
-  receivePracticeLaunchError,
   receivePracticeQuestionsSummary,
+  requestPracticeLaunch,
+  resetPracticeLaunch,
   setSelectedSection,
 } from '../actions';
-import { modalUrlName } from '../constants';
+import * as pqSelectors from '../selectors';
 import { PracticeQuestionsSummary } from '../types';
 
 const assessmentsApiUrl = '/apps/assessments';
+const user = {
+  firstName: 'test', isNotGdprLocation: true, lastName: 'test', source: 'accounts' as const, uuid: 'some_uuid',
+};
 const searchResults = [
   { id: 'assessment-id', topics: { [`https://openstax.org/orn/book:page/${book.id}:${shortPage.id}`]: 'practice' } },
 ];
@@ -56,6 +60,10 @@ describe('locationChange', () => {
     hook = (require('./locationChange').default)(helpers);
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('fetches practice questions and sets selected section on locationChange', async() => {
     store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
     store.dispatch(receivePage({...shortPage, references: []}));
@@ -63,9 +71,7 @@ describe('locationChange', () => {
 
     const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
       .mockResolvedValue(searchResults);
-    jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
-      [modalQueryParameterName]: modalUrlName,
-    });
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
 
     await hook();
 
@@ -82,9 +88,6 @@ describe('locationChange', () => {
 
     const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
       .mockResolvedValue(searchResults);
-    jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
-      [modalQueryParameterName]: modalUrlName,
-    });
     await hook();
 
     const section = archiveTreeUtils.findArchiveTreeNodeById(book.tree, shortPage.id) as LinkedArchiveTreeSection;
@@ -99,9 +102,7 @@ describe('locationChange', () => {
 
     const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
       .mockResolvedValue(searchResults);
-    jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
-      [modalQueryParameterName]: modalUrlName,
-    });
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
 
     await hook();
 
@@ -120,9 +121,7 @@ describe('locationChange', () => {
 
     const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
       .mockResolvedValue(searchResults);
-    jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
-        [modalQueryParameterName]: modalUrlName,
-    });
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
 
     await hook();
 
@@ -141,9 +140,7 @@ describe('locationChange', () => {
 
     const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
       .mockResolvedValue(searchResults);
-    jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
-      [modalQueryParameterName]: modalUrlName,
-    });
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
     const spySection = jest.spyOn(archiveTreeUtils, 'findArchiveTreeNodeById').mockReturnValue(undefined);
 
     await hook();
@@ -164,9 +161,6 @@ describe('locationChange', () => {
 
     const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
       .mockResolvedValue([]);
-    jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
-      [modalQueryParameterName]: modalUrlName,
-    });
     const spySection = jest.spyOn(archiveTreeUtils, 'findArchiveTreeNodeById');
 
     await hook();
@@ -256,9 +250,7 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
 
     const getSummary = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
       .mockResolvedValue(searchResults);
-    jest.spyOn(navigationSelectors, 'query').mockReturnValueOnce({
-      [modalQueryParameterName]: modalUrlName,
-    });
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
 
     await hookBody();
 
@@ -276,9 +268,7 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     store.dispatch(setSelectedSection(section));
 
     jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments').mockResolvedValue(searchResults);
-    jest.spyOn(navigationSelectors, 'query').mockReturnValue({
-      [modalQueryParameterName]: modalUrlName,
-    });
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
 
     await hookBody();
 
@@ -295,9 +285,6 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
       store.dispatch(receiveBook({...formatBookData(book, mockCmsBook), id: 'other-book'}));
       return searchResults;
     });
-    jest.spyOn(navigationSelectors, 'query').mockReturnValue({
-      [modalQueryParameterName]: modalUrlName,
-    });
 
     await hookBody();
 
@@ -313,31 +300,47 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     store.dispatch(setSelectedSection({ id: 'asd' } as any));
 
     jest.spyOn(archiveTreeUtils, 'findArchiveTreeNodeById').mockReturnValue(book.tree);
-    jest.spyOn(navigationSelectors, 'query').mockReturnValue({
-      [modalQueryParameterName]: modalUrlName,
-    });
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
 
     await (require('./locationChange').default)(helpers)();
 
     expect(dispatch).toHaveBeenCalledWith(setSelectedSection(null));
   });
 
-  it('selects the section again to retry a failed launch', async() => {
+  it('requests a new launch when the popup opens on the selected section', async() => {
+    store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+    store.dispatch(receivePage({...shortPage, references: []}));
+    store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
+    store.dispatch(receivePracticeQuestionsSummary(mockSummaryResponse));
+    store.dispatch(receiveUser(user));
+    const section = archiveTreeUtils.findArchiveTreeNodeById(book.tree, shortPage.id) as LinkedArchiveTreeSection;
+    store.dispatch(setSelectedSection(section));
+
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
+
+    await (require('./locationChange').default)(helpers)();
+
+    expect(dispatch).toHaveBeenCalledWith(requestPracticeLaunch({ sectionId: section.id }));
+    expect(dispatch).not.toHaveBeenCalledWith(setSelectedSection(expect.anything()));
+  });
+
+  it('resets the launch while the popup is closed, keeping the selection', async() => {
     store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
     store.dispatch(receivePage({...shortPage, references: []}));
     store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
     store.dispatch(receivePracticeQuestionsSummary(mockSummaryResponse));
     const section = archiveTreeUtils.findArchiveTreeNodeById(book.tree, shortPage.id) as LinkedArchiveTreeSection;
     store.dispatch(setSelectedSection(section));
-    store.dispatch(receivePracticeLaunchError({ sectionId: section.id }));
-
-    jest.spyOn(navigationSelectors, 'query').mockReturnValue({
-      [modalQueryParameterName]: modalUrlName,
-    });
+    store.dispatch(receivePracticeLaunch({ sectionId: section.id }));
 
     await (require('./locationChange').default)(helpers)();
 
-    expect(dispatch).toHaveBeenCalledWith(setSelectedSection(section));
+    expect(dispatch).toHaveBeenCalledWith(resetPracticeLaunch());
+    expect(store.getState().content.practiceQuestions.selectedSection).toBe(section);
+
+    dispatch.mockClear();
+    await (require('./locationChange').default)(helpers)();
+    expect(dispatch).not.toHaveBeenCalledWith(resetPracticeLaunch());
   });
 
   it('keeps a successful launch for the selected section', async() => {
@@ -349,13 +352,12 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     store.dispatch(setSelectedSection(section));
     store.dispatch(receivePracticeLaunch({ sectionId: section.id }));
 
-    jest.spyOn(navigationSelectors, 'query').mockReturnValue({
-      [modalQueryParameterName]: modalUrlName,
-    });
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
 
     await (require('./locationChange').default)(helpers)();
 
     expect(dispatch).not.toHaveBeenCalledWith(setSelectedSection(expect.anything()));
+    expect(dispatch).not.toHaveBeenCalledWith(requestPracticeLaunch(expect.anything()));
   });
 
   it('does not search again while a search for the book is in the air', async() => {

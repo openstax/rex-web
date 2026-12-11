@@ -1,8 +1,6 @@
 import Sentry from '../../../../helpers/Sentry';
 import { assessmentsApiUrl as assessmentsApiUrlSelector } from '../../../environmentConfigs/selectors';
-import { query } from '../../../navigation/selectors';
 import { AppServices, MiddlewareAPI } from '../../../types';
-import { modalQueryParameterName } from '../../constants';
 import { isLinkedArchiveTreeSection } from '../../guards';
 import { book as bookSelector, bookAndPage } from '../../selectors';
 import { Book } from '../../types';
@@ -11,11 +9,11 @@ import {
   receivePracticeQuestionsSummary,
   receivePracticeQuestionsSummaryError,
   requestPracticeQuestionsSummary,
+  resetPracticeLaunch,
   setSelectedSection,
 } from '../actions';
-import { modalUrlName } from '../constants';
 import {
-  hasPracticeQuestions,
+  isPracticeQuestionsOpen,
   practiceLaunch as practiceLaunchSelector,
   practiceQuestionsEnabled,
   practiceQuestionsSummary as practiceQuestionsSummarySelector,
@@ -23,6 +21,7 @@ import {
   summaryRequestedFor as summaryRequestedForSelector,
 } from '../selectors';
 import { buildPracticeQuestionsSummary, getBookOrn, practiceQuestionsAssessmentType } from '../utils';
+import { requestSelectedSectionLaunch } from './launchPracticeQuestions';
 
 // composed in /content/locationChange hook because it needs to happen after book load
 const loadAndDispatchSummary = async(
@@ -49,27 +48,32 @@ const loadAndDispatchSummary = async(
 };
 
 /*
- * While the popup is open, matches the selection to the current page: its section, or none for a page that
- * isn't a section, which shows the empty screen. Reads the current state, rather than what a hook saw before
- * it awaited, so it doesn't select an outdated section.
+ * While the popup is open, matches the selection to the current page and launches it: the page's section, or
+ * none for a page that isn't a section, which shows the empty screen. While it's closed, resets the launch, so
+ * every time the popup opens it launches again (launch tokens expire). Reads the current state, rather than what
+ * a hook saw before it awaited, so it doesn't select an outdated section.
  */
 const setSection = (services: MiddlewareAPI & AppServices) => {
   const state = services.getState();
+
+  if (!isPracticeQuestionsOpen(state)) {
+    if (practiceLaunchSelector(state).status !== 'idle') {
+      services.dispatch(resetPracticeLaunch());
+    }
+    return;
+  }
+
   const { book, page } = bookAndPage(state);
-  // loading hasPracticeQuestions beacuse the state could be changed by receivePracticeQuestionsSummary
-  if (
-    !hasPracticeQuestions(state)
-    || query(state)[modalQueryParameterName] !== modalUrlName
-    || !book
-    || !page
-  ) { return; }
+  if (!book || !page) { return; }
 
   const node = findArchiveTreeNodeById(book.tree, page.id);
   const section = node && isLinkedArchiveTreeSection(node) ? node : null;
   const isSelected = (selectedSectionSelector(state)?.id ?? null) === (section?.id ?? null);
 
-  // reselecting the section launches it again, so it's only done to retry a launch that failed
-  if (!isSelected || (section && practiceLaunchSelector(state).status === 'error')) {
+  if (isSelected) {
+    requestSelectedSectionLaunch(services);
+  } else {
+    // selecting the section requests its launch
     services.dispatch(setSelectedSection(section));
   }
 };

@@ -17,6 +17,7 @@ import { findArchiveTreeNodeById, splitTitleParts } from '../../utils/archiveTre
 import {
   receivePracticeLaunch,
   receivePracticeLaunchError,
+  requestPracticeLaunch,
   receivePracticeQuestionsSummary,
   setSelectedSection,
 } from '../actions';
@@ -37,6 +38,8 @@ describe('ShowPracticeQuestions', () => {
   let render: () => JSX.Element;
   let receiveLaunch: (section: LinkedArchiveTreeSection, launchUrl?: string) => void;
   let onUnhandledEscape: jest.Mock;
+  let dialogRef: React.RefObject<any>;
+  let launchUrls: Map<string, string>;
   let sectionWithAssessment: LinkedArchiveTreeSection;
   let sectionWithoutAssessment: LinkedArchiveTreeSection;
   let lastSectionWithAssessment: LinkedArchiveTreeSection;
@@ -44,18 +47,22 @@ describe('ShowPracticeQuestions', () => {
   beforeEach(() => {
     store = createTestStore();
     onUnhandledEscape = jest.fn();
+    dialogRef = React.createRef();
     services = createTestServices();
-    // what the launch hook does: cache the url for the section's assessment, then mark the launch ready
+    launchUrls = new Map();
+    jest.spyOn(services.assessmentsClient, 'cachedLaunchUrl').mockImplementation((id) => launchUrls.get(id));
+    // what a launch does: request it, the client caches the url for the section's assessment, then it's ready
     receiveLaunch = (section, launchUrl = 'https://launch/url') => {
       const summary = assertNotNull(store.getState().content.practiceQuestions.summary, 'summary should be loaded');
-      services.assessmentsClient.setLaunchUrl(
+      store.dispatch(requestPracticeLaunch({ sectionId: section.id }));
+      launchUrls.set(
         assertDefined(getSectionAssessmentId(summary, section.id), 'section should have an assessment'),
         launchUrl
       );
       store.dispatch(receivePracticeLaunch({ sectionId: section.id }));
     };
     render = () => <TestContainer services={services} store={store}>
-      <ShowPracticeQuestions onUnhandledEscape={onUnhandledEscape} />
+      <ShowPracticeQuestions dialogRef={dialogRef} onUnhandledEscape={onUnhandledEscape} />
     </TestContainer>;
     sectionWithAssessment = assertDefined(
       findArchiveTreeNodeById(book.tree, 'testbook1-testpage2-uuid'),
@@ -156,7 +163,8 @@ describe('ShowPracticeQuestions', () => {
 
     const frame = component.root.findByType('iframe');
     expect(frame.props.src).toEqual('https://launch/url');
-    expect(frame.props.title).toEqual(splitTitleParts(sectionWithAssessment.title).join(' ').trim());
+    expect(frame.props.title)
+      .toEqual(`Practice questions: ${splitTitleParts(sectionWithAssessment.title).join(' ').trim()}`);
     expect(() => component.root.findByType(LoaderWrapper)).toThrow();
     expect(() => component.root.findByType(Filters)).not.toThrow();
   });
@@ -182,9 +190,9 @@ describe('ShowPracticeQuestions', () => {
     const component = renderer.create(render());
     expect(component.root.findByType('iframe').props.src).toEqual('https://launch/first');
 
-    // eg retrying after the popup reopens: selecting starts loading, and ready re-renders with the cached url
+    // eg the popup reopening: a new request starts loading, and ready re-renders with the new cached url
     act(() => {
-      store.dispatch(setSelectedSection(sectionWithAssessment));
+      store.dispatch(requestPracticeLaunch({ sectionId: sectionWithAssessment.id }));
     });
     expect(component.root.findAllByType('iframe')).toHaveLength(0);
 
@@ -192,6 +200,21 @@ describe('ShowPracticeQuestions', () => {
       receiveLaunch(sectionWithAssessment, 'https://launch/second');
     });
     expect(component.root.findByType('iframe').props.src).toEqual('https://launch/second');
+  });
+
+  it('keeps the frame\'s url when the cache changes without a new launch', () => {
+    store.dispatch(setSelectedSection(sectionWithAssessment));
+    receiveLaunch(sectionWithAssessment, 'https://launch/current');
+
+    const component = renderer.create(render());
+
+    // eg a superseded launch of the same assessment finishing late
+    launchUrls.set('assessment-1', 'https://launch/superseded');
+    act(() => {
+      component.update(render());
+    });
+
+    expect(component.root.findByType('iframe').props.src).toEqual('https://launch/current');
   });
 
   it('renders an error when the launch is ready without a cached url', () => {
@@ -291,7 +314,7 @@ describe('ShowPracticeQuestions', () => {
     const renderInDialog = () => {
       store.dispatch(setSelectedSection(sectionWithAssessment));
       receiveLaunch(sectionWithAssessment, 'https://launch/url');
-      const { root, unmount } = renderToDom(<div role='dialog'>
+      const { root, unmount } = renderToDom(<div role='dialog' ref={dialogRef}>
         <button data-testid='close'>close</button>
         {render()}
       </div>);
@@ -321,16 +344,18 @@ describe('ShowPracticeQuestions', () => {
       unmount();
     });
 
-    it('moves into the frame when the trap wraps shift+tab to it', () => {
+    it('moves to the frame\'s last control when the trap wraps shift+tab to it', () => {
       const { close, frame, sentinel, unmount } = renderInDialog();
+      const postMessage = jest.spyOn(frame.contentWindow, 'postMessage').mockImplementation(() => undefined);
 
       ReactTestUtils.Simulate.focus(sentinel, { relatedTarget: close } as any);
 
       expect(assertWindow().document.activeElement).toBe(frame);
+      expect(postMessage).toHaveBeenCalledWith({ position: 'last', type: 'FocusPlacement' }, 'https://launch');
       unmount();
     });
 
-    it('does nothing outside a dialog', () => {
+    it('does nothing without a dialog element', () => {
       store.dispatch(setSelectedSection(sectionWithAssessment));
       receiveLaunch(sectionWithAssessment, 'https://launch/url');
       const { root, unmount } = renderToDom(render());

@@ -40,7 +40,7 @@ const assertOk = (response: Response, description: string) => {
 };
 
 export default (getAuthorizedFetchConfig: () => Promise<FetchConfig> = () => Promise.resolve({})) => {
-  // launch urls carry the launch token, so they're kept here, out of redux state and error reporting
+  // launch urls carry the launch token, so they're cached here, out of redux state and error reporting
   const launchUrls = new Map<string, string>();
 
   return {
@@ -75,11 +75,11 @@ export default (getAuthorizedFetchConfig: () => Promise<FetchConfig> = () => Pro
         }, await getAuthorizedFetchConfig())),
         'assessments launch'
       );
-      return response.json();
+      const launch: LaunchEmbedResponse = await response.json();
+      launchUrls.set(payload.assessmentId, launch.launchUrl);
+      return launch;
     },
-    getLaunchUrl: (assessmentId: string): string | undefined => launchUrls.get(assessmentId),
-    setLaunchUrl: (assessmentId: string, launchUrl: string) => {
-      launchUrls.set(assessmentId, launchUrl);
-    },
+    // the url of the last launch of an assessment
+    cachedLaunchUrl: (assessmentId: string): string | undefined => launchUrls.get(assessmentId),
   };
 };
