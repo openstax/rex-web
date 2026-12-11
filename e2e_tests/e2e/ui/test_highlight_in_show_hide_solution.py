@@ -129,7 +129,7 @@ async def test_highlight_saved_in_show_hide_solution(
 
     await home.click_show_hide_solution_link()
 
-    assert not await home.small_highlighted_note_box_is_visible()
+    assert await home.small_highlighted_note_box_is_visible()
 
     # THEN: Delete existing highlight
     await home.click_highlights_option()

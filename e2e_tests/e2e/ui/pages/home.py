@@ -234,7 +234,7 @@ class HomeRex:
 
     @property
     def highlight_infobox(self):
-        return self.page.get_by_label("Edit highlighted note")
+        return self.page.get_by_role("dialog", name="Edit highlighted note")
 
     @property
     def highlight_box(self):
