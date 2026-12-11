@@ -11,7 +11,7 @@ const otherSection = { id: 'other-section-id', title: 'other title' } as LinkedA
 const summary = { assessmentIds: { 'section-id': 'assessment-id' }, bookId: 'book-id' };
 
 describe('practice questions reducer', () => {
-  it('reduces locationChange', () => {
+  it('keeps its state on locationChange', () => {
     const state: State = {
       ...initialState,
       launch: { launchUrl: 'https://launch', status: 'ready' },
@@ -35,10 +35,7 @@ describe('practice questions reducer', () => {
       },
     } as any));
 
-    expect(newState).toEqual({
-      ...initialState,
-      summary,
-    });
+    expect(newState).toBe(state);
   });
 
   it('reduces receivePracticeQuestionsSummary', () => {

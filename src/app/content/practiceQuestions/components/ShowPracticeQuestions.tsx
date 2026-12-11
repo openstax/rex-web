@@ -130,9 +130,12 @@ const ShowPracticeQuestions = ({ onUnhandledEscape }: { onUnhandledEscape: () =>
       data-analytics-location={sectionTitleText(section) || 'section not loaded'}
     >
       <Filters />
-      {assessmentId
-        ? <PracticeLaunchFrame launch={launch} section={section} onUnhandledEscape={onUnhandledEscape} />
-        : <NoPracticeQuestions nextSection={nextSection} />
+      {!page
+        // the section is selected once the page loads, so there's nothing to show yet
+        ? <LoaderWrapper><Loader large /></LoaderWrapper>
+        : assessmentId
+          ? <PracticeLaunchFrame launch={launch} section={section} onUnhandledEscape={onUnhandledEscape} />
+          : <NoPracticeQuestions nextSection={nextSection} />
       }
     </PopupBody>
   );

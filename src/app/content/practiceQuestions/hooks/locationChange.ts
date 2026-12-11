@@ -11,6 +11,7 @@ import { receivePracticeQuestionsSummary, setSelectedSection } from '../actions'
 import { modalUrlName } from '../constants';
 import {
   hasPracticeQuestions,
+  practiceLaunch as practiceLaunchSelector,
   practiceQuestionsEnabled,
   practiceQuestionsSummary as practiceQuestionsSummarySelector,
   selectedSection as selectedSectionSelector,
@@ -38,7 +39,11 @@ const loadAndDispatchSummary = async(
   }
 };
 
-// reads the current state, rather than what a hook saw before it awaited, so it doesn't select an outdated section
+/*
+ * While the popup is open, matches the selection to the current page: its section, or none for a page that
+ * isn't a section, which shows the empty screen. Reads the current state, rather than what a hook saw before
+ * it awaited, so it doesn't select an outdated section.
+ */
 const setSection = (services: MiddlewareAPI & AppServices) => {
   const state = services.getState();
   const { book, page } = bookAndPage(state);
@@ -50,9 +55,12 @@ const setSection = (services: MiddlewareAPI & AppServices) => {
     || !page
   ) { return; }
 
-  const section = findArchiveTreeNodeById(book.tree, page.id);
-  // selecting the section again would launch it again
-  if (section && isLinkedArchiveTreeSection(section) && selectedSectionSelector(state)?.id !== section.id) {
+  const node = findArchiveTreeNodeById(book.tree, page.id);
+  const section = node && isLinkedArchiveTreeSection(node) ? node : null;
+  const isSelected = (selectedSectionSelector(state)?.id ?? null) === (section?.id ?? null);
+
+  // reselecting the section launches it again, so it's only done to retry a launch that failed
+  if (!isSelected || (section && practiceLaunchSelector(state).status === 'error')) {
     services.dispatch(setSelectedSection(section));
   }
 };

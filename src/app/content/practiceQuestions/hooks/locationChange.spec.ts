@@ -12,7 +12,12 @@ import { LinkedArchiveTreeSection } from '../../types';
 import { formatBookData } from '../../utils';
 import * as archiveTreeUtils from '../../utils/archiveTreeUtils';
 import { receiveAssessmentsApiUrl } from '../../../environmentConfigs/actions';
-import { receivePracticeQuestionsSummary, setSelectedSection } from '../actions';
+import {
+  receivePracticeLaunch,
+  receivePracticeLaunchError,
+  receivePracticeQuestionsSummary,
+  setSelectedSection,
+} from '../actions';
 import { modalUrlName } from '../constants';
 import { PracticeQuestionsSummary } from '../types';
 
@@ -237,6 +242,10 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     hookBody = (require('./locationChange').loadPracticeQuestionsSummaryHookBody)(helpers);
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('fetches pq summary when received feature flags only once', async() => {
     store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
     store.dispatch(receivePage({...shortPage, references: []}));
@@ -290,6 +299,59 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     await hookBody();
 
     expect(dispatch).not.toHaveBeenCalledWith(receivePracticeQuestionsSummary(expect.anything()));
+    expect(dispatch).not.toHaveBeenCalledWith(setSelectedSection(expect.anything()));
+  });
+
+  it('clears the selection on a page that isn\'t a section', async() => {
+    store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+    store.dispatch(receivePage({...shortPage, references: []}));
+    store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
+    store.dispatch(receivePracticeQuestionsSummary(mockSummaryResponse));
+    store.dispatch(setSelectedSection({ id: 'asd' } as any));
+
+    jest.spyOn(archiveTreeUtils, 'findArchiveTreeNodeById').mockReturnValue(book.tree);
+    jest.spyOn(navigationSelectors, 'query').mockReturnValue({
+      [modalQueryParameterName]: modalUrlName,
+    });
+
+    await (require('./locationChange').default)(helpers)();
+
+    expect(dispatch).toHaveBeenCalledWith(setSelectedSection(null));
+  });
+
+  it('selects the section again to retry a failed launch', async() => {
+    store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+    store.dispatch(receivePage({...shortPage, references: []}));
+    store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
+    store.dispatch(receivePracticeQuestionsSummary(mockSummaryResponse));
+    const section = archiveTreeUtils.findArchiveTreeNodeById(book.tree, shortPage.id) as LinkedArchiveTreeSection;
+    store.dispatch(setSelectedSection(section));
+    store.dispatch(receivePracticeLaunchError({ sectionId: section.id }));
+
+    jest.spyOn(navigationSelectors, 'query').mockReturnValue({
+      [modalQueryParameterName]: modalUrlName,
+    });
+
+    await (require('./locationChange').default)(helpers)();
+
+    expect(dispatch).toHaveBeenCalledWith(setSelectedSection(section));
+  });
+
+  it('keeps a successful launch for the selected section', async() => {
+    store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+    store.dispatch(receivePage({...shortPage, references: []}));
+    store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
+    store.dispatch(receivePracticeQuestionsSummary(mockSummaryResponse));
+    const section = archiveTreeUtils.findArchiveTreeNodeById(book.tree, shortPage.id) as LinkedArchiveTreeSection;
+    store.dispatch(setSelectedSection(section));
+    store.dispatch(receivePracticeLaunch({ launchUrl: 'https://launch', sectionId: section.id }));
+
+    jest.spyOn(navigationSelectors, 'query').mockReturnValue({
+      [modalQueryParameterName]: modalUrlName,
+    });
+
+    await (require('./locationChange').default)(helpers)();
+
     expect(dispatch).not.toHaveBeenCalledWith(setSelectedSection(expect.anything()));
   });
 

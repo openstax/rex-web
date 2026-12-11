@@ -2,12 +2,12 @@ import React from 'react';
 import ReactTestUtils from 'react-dom/test-utils';
 import renderer, { act } from 'react-test-renderer';
 import createTestStore from '../../../../test/createTestStore';
-import { book } from '../../../../test/mocks/archiveLoader';
+import { book, shortPage } from '../../../../test/mocks/archiveLoader';
 import { renderToDom } from '../../../../test/reactutils';
 import TestContainer from '../../../../test/TestContainer';
 import { Store } from '../../../types';
 import { assertDefined, assertNotNull, assertWindow } from '../../../utils';
-import { receiveBook } from '../../actions';
+import { receiveBook, receivePage } from '../../actions';
 import { content } from '../../routes';
 import LoaderWrapper from '../../styles/LoaderWrapper';
 import { LinkedArchiveTreeSection } from '../../types';
@@ -58,6 +58,7 @@ describe('ShowPracticeQuestions', () => {
       .mockReturnValue('mockedUrl');
 
     store.dispatch(receiveBook(book));
+    store.dispatch(receivePage({...shortPage, references: []}));
     store.dispatch(receivePracticeQuestionsSummary({
       assessmentIds: {
         [sectionWithAssessment.id]: 'assessment-1',
@@ -65,6 +66,26 @@ describe('ShowPracticeQuestions', () => {
       },
       bookId: book.id,
     }));
+  });
+
+  it('renders a loader until the page loads', () => {
+    store = createTestStore();
+    store.dispatch(receiveBook(book));
+    store.dispatch(receivePracticeQuestionsSummary({
+      assessmentIds: { [sectionWithAssessment.id]: 'assessment-1' },
+      bookId: book.id,
+    }));
+
+    const component = renderer.create(render());
+
+    expect(() => component.root.findByType(LoaderWrapper)).not.toThrow();
+    expect(() => component.root.findByType(EmptyScreenStatus)).toThrow();
+
+    act(() => {
+      store.dispatch(receivePage({...shortPage, references: []}));
+    });
+
+    expect(() => component.root.findByType(LoaderWrapper)).toThrow();
   });
 
   it('renders a loader while the selected section launches', () => {

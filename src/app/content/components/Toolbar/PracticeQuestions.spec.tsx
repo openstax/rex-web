@@ -11,6 +11,7 @@ import { receiveFeatureFlags } from '../../../featureFlags/actions';
 import { MiddlewareAPI, Store } from '../../../types';
 import { receiveBook, receivePage } from '../../actions';
 import { practiceQuestionsFeatureFlag } from '../../constants';
+import { receivePracticeQuestionsSummary } from '../../practiceQuestions/actions';
 import * as selectors from '../../practiceQuestions/selectors';
 import { formatBookData } from '../../utils';
 import PracticeQuestionsButton from './PracticeQuestionsButton';
@@ -59,6 +60,16 @@ describe('practice questions button', () => {
     const component = renderer.create(render());
 
     expect(component.toJSON()).toMatchSnapshot();
+  });
+
+  it('keeps rendering while a page in the book loads', () => {
+    store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
+    store.dispatch(receiveBook(book));
+    store.dispatch(receivePracticeQuestionsSummary({ assessmentIds: { someSection: 'assessment-id' }, bookId: book.id }));
+
+    const component = renderer.create(render());
+
+    expect(component.root.findAllByType(ToolbarDefaultButton)).toHaveLength(1);
   });
 
   it('clicking button activates openClosePracticeQuestions analytics', () => {

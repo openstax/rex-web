@@ -1,6 +1,5 @@
 import { Reducer } from 'redux';
 import { getType } from 'typesafe-actions';
-import { locationChange } from '../../navigation/actions';
 import { AnyAction } from '../../types';
 import * as actions from './actions';
 import { State } from './types';
@@ -12,14 +11,10 @@ export const initialState: State = {
   summary: null,
 };
 
+// navigating within the book changes nothing here, opening the popup matches the selection to the page.
+// changing books resets the whole content state.
 const reducer: Reducer<State, AnyAction> = (state = initialState, action): State => {
   switch (action.type) {
-    case getType(locationChange):
-      return {
-        ...state,
-        launch: { status: 'idle' },
-        selectedSection: null,
-      };
     case getType(actions.receivePracticeQuestionsSummary):
       return {...state, summary: action.payload};
     case getType(actions.setSelectedSection): {
