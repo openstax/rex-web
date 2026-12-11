@@ -17,6 +17,7 @@ import { closePracticeQuestions, openPracticeQuestions } from '../actions';
 import { modalUrlName } from '../constants';
 import * as pqSelectors from '../selectors';
 import PracticeQuestionsPopup from './PracticeQuestionsPopup';
+import ShowPracticeQuestions from './ShowPracticeQuestions';
 
 // this is a hack because useEffect is currently not called
 // when using jsdom? https://github.com/facebook/react/issues/14050
@@ -242,6 +243,23 @@ describe('PracticeQuestions', () => {
     dispatchKeyDownEvent({element, key: 'Escape'});
 
     expect(track).toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith(closePracticeQuestions());
+  });
+
+  it('tracks analytics and removes modal-url when the launch reports an unhandled escape', () => {
+    const track = jest.spyOn(services.analytics.openClosePracticeQuestions, 'track');
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
+    jest.spyOn(navigation, 'match').mockReturnValue(mockMatch);
+
+    const component = renderer.create(<TestContainer services={services} store={store}>
+      <PracticeQuestionsPopup />
+    </TestContainer>, { createNodeMock: () => container });
+
+    renderer.act(() => {
+      component.root.findByType(ShowPracticeQuestions).props.onUnhandledEscape();
+    });
+
+    expect(track).toHaveBeenCalledWith(expect.anything(), 'esc');
     expect(dispatch).toHaveBeenCalledWith(closePracticeQuestions());
   });
 

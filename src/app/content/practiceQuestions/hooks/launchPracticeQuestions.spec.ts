@@ -126,4 +126,17 @@ describe('launchSelectedSectionHookBody', () => {
     expect(dispatch).not.toHaveBeenCalledWith(receivePracticeLaunchError({ sectionId: section.id }));
     expect(store.getState().content.practiceQuestions.launch).toEqual({ status: 'loading' });
   });
+
+  it('ignores a successful launch that was superseded while it loaded', async() => {
+    store.dispatch(setSelectedSection(section));
+    launchEmbed.mockImplementation(async() => {
+      store.dispatch(setSelectedSection(section));
+      return { launchUrl: 'https://launch/stale', token: 'token' };
+    });
+
+    await hookBody();
+
+    expect(dispatch).not.toHaveBeenCalledWith(receivePracticeLaunch(expect.anything()));
+    expect(store.getState().content.practiceQuestions.launch).toEqual({ status: 'loading' });
+  });
 });
