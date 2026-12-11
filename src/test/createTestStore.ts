@@ -3,6 +3,7 @@ import cloneDeep from 'lodash/fp/cloneDeep';
 import { combineReducers, createStore } from 'redux';
 import auth, { initialState as authState } from '../app/auth/reducer';
 import content, { initialState as contentState } from '../app/content/reducer';
+import environmentConfigs, { initialState as environmentConfigsState } from '../app/environmentConfigs/reducer';
 import errors, { initialState as errorState } from '../app/errors/reducer';
 import featureFlags, { initialState as featureFlagState } from '../app/featureFlags/reducer';
 import head, { initialState as headState } from '../app/head/reducer';
@@ -17,6 +18,7 @@ export function createTestStore(initialState: Partial<AppState> = {}) {
   const reducer = combineReducers<AppState, AnyAction>({
     auth,
     content,
+    environmentConfigs,
     errors,
     featureFlags,
     head,
@@ -27,6 +29,7 @@ export function createTestStore(initialState: Partial<AppState> = {}) {
   return createStore(reducer, cloneDeep({
     auth: authState,
     content: contentState,
+    environmentConfigs: environmentConfigsState,
     errors: errorState,
     featureFlags: featureFlagState,
     head: headState,

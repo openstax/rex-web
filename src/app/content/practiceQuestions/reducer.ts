@@ -1,57 +1,42 @@
 import { Reducer } from 'redux';
 import { getType } from 'typesafe-actions';
-import { locationChange } from '../../navigation/actions';
 import { AnyAction } from '../../types';
 import * as actions from './actions';
 import { State } from './types';
 
 export const initialState: State = {
-  currentQuestionIndex: null,
-  loading: false,
-  questionAnswers: {},
-  questions: [],
+  launch: { status: 'idle' },
   selectedSection: null,
   summary: null,
+  summaryRequestedFor: null,
 };
 
+// navigating within the book changes nothing here: opening the popup matches the selection to the page and
+// launches it, closing it resets the launch. changing books resets the whole content state.
 const reducer: Reducer<State, AnyAction> = (state = initialState, action): State => {
   switch (action.type) {
-    case getType(locationChange):
-      return {
-        ...state,
-        currentQuestionIndex: null,
-        loading: true,
-        questionAnswers: {},
-        questions: [],
-        selectedSection: null,
-      };
+    case getType(actions.requestPracticeQuestionsSummary):
+      return {...state, summaryRequestedFor: action.payload};
     case getType(actions.receivePracticeQuestionsSummary):
-      return {...state, summary: action.payload};
+      return {...state, summary: action.payload, summaryRequestedFor: null};
     case getType(actions.setSelectedSection):
-      return {
-        ...state,
-        currentQuestionIndex: null,
-        loading: true,
-        questionAnswers: {},
-        questions: [],
-        selectedSection: action.payload,
-      };
-    case getType(actions.nextQuestion):
-      return {...state, currentQuestionIndex: state.currentQuestionIndex === null ? 0 : state.currentQuestionIndex + 1};
-    case getType(actions.setQuestions):
-      return {...state, loading: false, questions: action.payload};
-    case getType(actions.setAnswer): {
-      const { questionId, answer } = action.payload;
-      return {
-        ...state,
-        questionAnswers: {
-          ...state.questionAnswers,
-          [questionId]: answer,
-        },
-      };
-    }
-    case getType(actions.finishQuestions):
-      return {...state, currentQuestionIndex: null};
+      return {...state, launch: { status: 'idle' }, selectedSection: action.payload};
+    case getType(actions.requestPracticeLaunch):
+      // a new object for every request, so the launch hook can tell a superseded launch's result
+      return state.selectedSection?.id === action.payload.sectionId
+        ? {...state, launch: { status: 'loading' }}
+        : state;
+    case getType(actions.resetPracticeLaunch):
+      return state.launch.status === 'idle' ? state : {...state, launch: { status: 'idle' }};
+    case getType(actions.receivePracticeLaunch):
+      // ignore launches for a section that is no longer selected
+      return state.selectedSection?.id === action.payload.sectionId
+        ? {...state, launch: { status: 'ready' }}
+        : state;
+    case getType(actions.receivePracticeLaunchError):
+      return state.selectedSection?.id === action.payload.sectionId
+        ? {...state, launch: { status: action.payload.expired ? 'expired' : 'error' }}
+        : state;
     default:
       return state;
   }

@@ -1,3 +1,4 @@
+import { receiveAssessmentsApiUrl } from '../app/environmentConfigs/actions';
 import { receiveFeatureFlags } from '../app/featureFlags/actions';
 import { receiveMessages, updateAvailable } from '../app/notifications/actions';
 import { Messages } from '../app/notifications/types';
@@ -33,6 +34,7 @@ export type Cancel = () => void;
 
 interface EnvironmentConfigs {
   quasar_api?: string | undefined;
+  assessments_api?: string | undefined;
   google_analytics?: string[] | undefined;
   feature_flags?: string[];
 }
@@ -49,6 +51,7 @@ const processEnvironment = (store: Store, environment: Environment) => {
   if (environment.configs) {
     processGoogleAnalyticsIds(environment.configs);
     processQuasarConfigs(environment.configs);
+    processAssessmentsConfigs(store, environment.configs);
     processFeatureFlags(store, environment.configs.feature_flags);
   }
   if (environment.messages) {
@@ -91,6 +94,11 @@ const processGoogleAnalyticsIds = (environmentConfigs: EnvironmentConfigs) => {
 
   if (ids && ids.length > 0) {
     googleAnalyticsClient.setTagIds(ids);
+  }
+};
+const processAssessmentsConfigs = (store: Store, environmentConfigs: EnvironmentConfigs) => {
+  if (environmentConfigs.assessments_api) {
+    store.dispatch(receiveAssessmentsApiUrl(environmentConfigs.assessments_api));
   }
 };
 const processFeatureFlags = (store: Store, featureFlags: string[] = []) => {

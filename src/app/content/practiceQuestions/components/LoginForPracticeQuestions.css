@@ -1,0 +1,16 @@
+.practice-questions-login-text {
+  color: var(--color-text-default);
+  font-size: 1.6rem;
+  line-height: 2.5rem;
+  padding: 2.4rem 3.2rem;
+}
+
+.practice-questions-login-text a {
+  color: var(--color-link);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.practice-questions-login-text a:hover {
+  color: var(--color-link-hover);
+}

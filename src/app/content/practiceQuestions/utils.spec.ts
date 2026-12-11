@@ -4,25 +4,46 @@ import { findArchiveTreeNodeById } from '../utils/archiveTreeUtils';
 import { stripIdVersion } from '../utils/idUtils';
 import { PracticeQuestionsSummary } from './types';
 import {
+  buildPracticeQuestionsSummary,
   getNextPageWithPracticeQuestions,
   getPracticeQuestionsLocationFilters,
-  pageHasPracticeQuestions,
+  getSectionAssessmentId,
 } from './utils';
 
-describe('pageHasPracticeQuestions', () => {
-  it('returns true', () => {
-    expect(pageHasPracticeQuestions('pageId', { countsPerSource: { pageId: 2, other: 0 } })).toEqual(true);
+describe('getSectionAssessmentId', () => {
+  const summary = { assessmentIds: { pageId: 'assessment-id' }, bookId: 'book' };
+
+  it('returns the assessment id for a section, ignoring the version', () => {
+    expect(getSectionAssessmentId(summary, 'pageId')).toEqual('assessment-id');
+    expect(getSectionAssessmentId(summary, 'pageId@1')).toEqual('assessment-id');
   });
 
-  it('returns false', () => {
-    expect(pageHasPracticeQuestions('asdasd', { countsPerSource: { pageId: 2, other: 0 } })).toEqual(false);
+  it('returns undefined for a section without an assessment', () => {
+    expect(getSectionAssessmentId(summary, 'asdasd')).toEqual(undefined);
+  });
+});
+
+describe('buildPracticeQuestionsSummary', () => {
+  it('maps the book\'s sections to the assessments with practice topics for them', () => {
+    const pageOrn = (bookId: string, pageId: string) => `https://openstax.org/orn/book:page/${bookId}:${pageId}`;
+
+    expect(buildPracticeQuestionsSummary('book', [
+      { id: 'a1', topics: { [pageOrn('book', 'page1')]: 'practice' } },
+      { id: 'a2', topics: { [pageOrn('book', 'page2')]: 'practice', [pageOrn('book', 'page3')]: 'practice' } },
+      { id: 'a3', topics: { [pageOrn('book', 'page4')]: 'preparedness' } },
+      { id: 'a4', topics: { [pageOrn('otherbook', 'page5')]: 'practice' } },
+      { id: 'a5', topics: { 'https://openstax.org/orn/book/book': 'practice' } },
+    ])).toEqual({
+      assessmentIds: { page1: 'a1', page2: 'a2', page3: 'a2' },
+      bookId: 'book',
+    });
   });
 });
 
 describe('getPracticeQuestionsLocationFilters', () => {
   it('returns empty map if book or summary is not truthy', () => {
     expect(getPracticeQuestionsLocationFilters(null, book)).toEqual(new Map());
-    expect(getPracticeQuestionsLocationFilters({ countsPerSource: {} }, undefined)).toEqual(new Map());
+    expect(getPracticeQuestionsLocationFilters({ assessmentIds: {}, bookId: 'book' }, undefined)).toEqual(new Map());
   });
 
   it('returns location filters for practice questions', () => {
@@ -31,12 +52,13 @@ describe('getPracticeQuestionsLocationFilters', () => {
     const linkedPage3 = assertDefined(findArchiveTreeNodeById(book.tree, 'testbook1-testpage8-uuid'), 'error');
     const linkedPage4 = assertDefined(findArchiveTreeNodeById(book.tree, 'testbook1-testpage3-uuid'), 'error');
     const summary: PracticeQuestionsSummary = {
-      countsPerSource: {
-        [stripIdVersion(linkedPage1.id)]: 2,
-        [stripIdVersion(linkedPage2.id)]: 2,
-        [stripIdVersion(linkedPage3.id)]: 3,
-        [stripIdVersion(linkedPage4.id)]: 1,
+      assessmentIds: {
+        [stripIdVersion(linkedPage1.id)]: 'assessment-2',
+        [stripIdVersion(linkedPage2.id)]: 'assessment-2',
+        [stripIdVersion(linkedPage3.id)]: 'assessment-3',
+        [stripIdVersion(linkedPage4.id)]: 'assessment-1',
       },
+      bookId: book.id,
     };
 
     const output = new Map([
@@ -63,11 +85,12 @@ describe('getNextPageWithPracticeQuestions', () => {
     const linkedPage3 = assertDefined(findArchiveTreeNodeById(book.tree, 'testbook1-testpage8-uuid'), 'error');
     const linkedPage4 = assertDefined(findArchiveTreeNodeById(book.tree, 'testbook1-testpage3-uuid'), 'error');
     const summary: PracticeQuestionsSummary = {
-      countsPerSource: {
-        [stripIdVersion(linkedPage1.id)]: 2,
-        [stripIdVersion(linkedPage3.id)]: 3,
-        [stripIdVersion(linkedPage4.id)]: 1,
+      assessmentIds: {
+        [stripIdVersion(linkedPage1.id)]: 'assessment-2',
+        [stripIdVersion(linkedPage3.id)]: 'assessment-3',
+        [stripIdVersion(linkedPage4.id)]: 'assessment-1',
       },
+      bookId: book.id,
     };
     const locationFilters = getPracticeQuestionsLocationFilters(summary, book);
 

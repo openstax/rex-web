@@ -16,6 +16,7 @@ import * as developer from './developer';
 import * as errors from './errors';
 import ErrorBoundary from './errors/components/ErrorBoundary';
 import OuterErrorBoundary from './errors/components/OuterErrorBoundary';
+import * as environmentConfigs from './environmentConfigs';
 import * as featureFlags from './featureFlags';
 import * as head from './head';
 import MessageProvider from './messages/MessageProvider';
@@ -50,6 +51,7 @@ export const actions = {
   app: appAactions,
   auth: auth.actions,
   content: content.actions,
+  environmentConfigs: environmentConfigs.actions,
   errors: errors.actions,
   featureFlags: featureFlags.actions,
   head: head.actions,

@@ -2,40 +2,30 @@ import { LinkedArchiveTreeSection } from '../types';
 
 export interface State {
   summary: PracticeQuestionsSummary | null;
+  // the book whose summary search is in the air or failed, so other triggers (including environment.json's
+  // polling) don't search again. changing books resets it.
+  summaryRequestedFor: string | null;
   selectedSection: LinkedArchiveTreeSection | null;
-  currentQuestionIndex: number | null;
-  questions: PracticeQuestion[];
-  questionAnswers: QuestionAnswers;
-  loading: boolean;
+  launch: PracticeLaunch;
 }
 
 export interface PracticeQuestionsSummary {
-  countsPerSource: {
-    [key: string]: number;
+  bookId: string;
+  // keyed by unversioned section id
+  assessmentIds: {
+    [sectionId: string]: string;
   };
 }
 
-export interface PracticeAnswer {
-  id: number;
-  content_html: string;
-  correctness: '0.0' | '1.0';
-  feedback_html: string;
-}
+export type PracticeLaunch =
+  { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'error' }
+  // the session's launch token expired; launching again won't help until the user launches rex again
+  | { status: 'expired' }
+  // the launch url is cached on the assessments client, by assessment id, since it carries the launch token
+  | { status: 'ready' };
 
-export interface PracticeQuestion {
-  group_uuid: string;
-  uid: string;
-  stem_html: string;
-  answers: PracticeAnswer[];
-}
-
-export type PracticeQuestions = PracticeQuestion[];
-
-export interface QuestionAnswers {
-  [key: string]: PracticeAnswer | null;
-}
-
-export interface SetPracticeAnswer {
-  questionId: string;
-  answer: PracticeAnswer | null;
+export interface PracticeLaunchResult {
+  sectionId: string;
 }

@@ -33,6 +33,8 @@ module.exports = {
   IMAGE_CDN_URL: process.env.IMAGE_CDN_URL || 'https://dev.openstax.org',
   OS_WEB_URL: process.env.OS_WEB_URL || 'https://dev.openstax.org',
   HIGHLIGHTS_URL: process.env.HIGHLIGHTS_URL || 'https://dev.openstax.org',
+  // the dev server proxies environment.development.json's assessments_api here
+  ASSESSMENTS_URL: process.env.ASSESSMENTS_URL || 'https://dev.assessments.sandbox.openstax.org',
   SEARCH_URL: process.env.SEARCH_URL || 'https://openstax.org',
 
   SKIP_OS_WEB_PROXY: process.env.SKIP_OS_WEB_PROXY !== undefined,

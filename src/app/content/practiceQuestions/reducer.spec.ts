@@ -4,38 +4,19 @@ import { assertWindow } from '../../utils';
 import { LinkedArchiveTreeSection } from '../types';
 import * as actions from './actions';
 import reducer, { initialState } from './reducer';
-import { PracticeQuestions, QuestionAnswers } from './types';
+import { State } from './types';
+
+const section = { id: 'section-id', title: 'some title' } as LinkedArchiveTreeSection;
+const otherSection = { id: 'other-section-id', title: 'other title' } as LinkedArchiveTreeSection;
+const summary = { assessmentIds: { 'section-id': 'assessment-id' }, bookId: 'book-id' };
 
 describe('practice questions reducer', () => {
-  it('reduces nextQuestion when currentQuestionIndex is null', () => {
-    const state = {
+  it('keeps its state on locationChange', () => {
+    const state: State = {
       ...initialState,
-      currentQuestionIndex: null,
-    };
-
-    const newState = reducer(state, actions.nextQuestion());
-
-    expect(newState.currentQuestionIndex).toEqual(0);
-  });
-
-  it('reduces nextQuestion when currentQuestionIndex is a number', () => {
-    const state = {
-      ...initialState,
-      currentQuestionIndex: 0,
-    };
-
-    const newState = reducer(state, actions.nextQuestion());
-
-    expect(newState.currentQuestionIndex).toEqual(1);
-  });
-
-  it('reduces locationChange', () => {
-    const state = {
-      ...initialState,
-      currentQuestionIndex: 1,
-      questionAnswers: { asd: { id: 'answer1' } } as any as QuestionAnswers,
-      questions: [{ uid: 'asd' }, { uid: 'afs' }] as PracticeQuestions,
-      selectedSection: { title: 'some title' } as LinkedArchiveTreeSection,
+      launch: { status: 'ready' },
+      selectedSection: section,
+      summary,
     };
 
     const newState = reducer(state, locationChange({
@@ -54,9 +35,89 @@ describe('practice questions reducer', () => {
       },
     } as any));
 
-    expect(newState).toEqual({
-      ...initialState,
-      loading: true,
+    expect(newState).toBe(state);
+  });
+
+  describe('summary', () => {
+    it('reduces requestPracticeQuestionsSummary', () => {
+      expect(reducer(initialState, actions.requestPracticeQuestionsSummary('book-id')).summaryRequestedFor)
+        .toEqual('book-id');
+    });
+
+    it('reduces receivePracticeQuestionsSummary', () => {
+      const state = reducer(
+        { ...initialState, summaryRequestedFor: 'book-id' },
+        actions.receivePracticeQuestionsSummary(summary)
+      );
+      expect(state.summary).toEqual(summary);
+      expect(state.summaryRequestedFor).toEqual(null);
+    });
+  });
+
+  describe('setSelectedSection', () => {
+    it('selects the section and resets the launch', () => {
+      const state = reducer(
+        { ...initialState, launch: { status: 'ready' }, summary },
+        actions.setSelectedSection(otherSection)
+      );
+      expect(state.selectedSection).toBe(otherSection);
+      expect(state.launch).toEqual({ status: 'idle' });
+    });
+  });
+
+  describe('requestPracticeLaunch', () => {
+    it('starts a new loading launch for the selected section', () => {
+      const selected: State = { ...initialState, launch: { status: 'loading' }, selectedSection: section, summary };
+      const state = reducer(selected, actions.requestPracticeLaunch({ sectionId: section.id }));
+      expect(state.launch).toEqual({ status: 'loading' });
+      expect(state.launch).not.toBe(selected.launch);
+    });
+
+    it('ignores a request for a section that isn\'t selected', () => {
+      const selected: State = { ...initialState, selectedSection: section, summary };
+      expect(reducer(selected, actions.requestPracticeLaunch({ sectionId: otherSection.id }))).toBe(selected);
+    });
+  });
+
+  describe('resetPracticeLaunch', () => {
+    it('resets the launch and keeps the selection', () => {
+      const state = reducer(
+        { ...initialState, launch: { status: 'ready' }, selectedSection: section, summary },
+        actions.resetPracticeLaunch()
+      );
+      expect(state.launch).toEqual({ status: 'idle' });
+      expect(state.selectedSection).toBe(section);
+    });
+
+    it('keeps an idle launch as is', () => {
+      expect(reducer(initialState, actions.resetPracticeLaunch())).toBe(initialState);
+    });
+  });
+
+  describe('launch results', () => {
+    const loadingState: State = { ...initialState, launch: { status: 'loading' }, selectedSection: section, summary };
+
+    it('reduces receivePracticeLaunch for the selected section', () => {
+      const state = reducer(loadingState, actions.receivePracticeLaunch({ sectionId: section.id }));
+      expect(state.launch).toEqual({ status: 'ready' });
+    });
+
+    it('reduces receivePracticeLaunchError for the selected section', () => {
+      const state = reducer(loadingState, actions.receivePracticeLaunchError({ sectionId: section.id }));
+      expect(state.launch).toEqual({ status: 'error' });
+    });
+
+    it('reduces an expired launch for the selected section', () => {
+      const state = reducer(
+        loadingState, actions.receivePracticeLaunchError({ expired: true, sectionId: section.id })
+      );
+      expect(state.launch).toEqual({ status: 'expired' });
+    });
+
+    it('ignores results for a section that is no longer selected', () => {
+      expect(reducer(loadingState, actions.receivePracticeLaunch({ sectionId: otherSection.id }))).toBe(loadingState);
+      expect(reducer(loadingState, actions.receivePracticeLaunchError({ sectionId: otherSection.id })))
+        .toBe(loadingState);
     });
   });
 });

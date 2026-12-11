@@ -11,10 +11,10 @@ import { ActionType } from 'typesafe-actions';
 import { actions } from '.';
 import config from '../config';
 import createArchiveLoader from '../gateways/createArchiveLoader';
+import createAssessmentsClient from '../gateways/createAssessmentsClient';
 import createBookConfigLoader from '../gateways/createBookConfigLoader';
 import createHighlightClient from '../gateways/createHighlightClient';
 import createOSWebLoader from '../gateways/createOSWebLoader';
-import createPracticeQuestionsLoader from '../gateways/createPracticeQuestionsLoader';
 import createSearchClient from '../gateways/createSearchClient';
 import createUserLoader from '../gateways/createUserLoader';
 import createImageCDNUtils from '../gateways/createImageCDNUtils';
@@ -24,6 +24,7 @@ import PromiseCollector from '../helpers/PromiseCollector';
 import type { SessionCredential } from './auth/credentials';
 import { State as authState } from './auth/types';
 import { State as contentState } from './content/types';
+import { State as environmentConfigsState } from './environmentConfigs/types';
 import { State as errorsState } from './errors/types';
 import { State as featureFlagsState } from './featureFlags/types';
 import { State as headState } from './head/types';
@@ -33,6 +34,7 @@ import { RouterService } from './navigation/routerService';
 
 export interface AppState {
   content: contentState;
+  environmentConfigs: environmentConfigsState;
   errors: errorsState;
   featureFlags: featureFlagsState;
   head: headState;
@@ -44,6 +46,7 @@ export interface AppState {
 export interface AppServices {
   analytics: typeof analytics;
   archiveLoader: ReturnType<typeof createArchiveLoader>;
+  assessmentsClient: ReturnType<typeof createAssessmentsClient>;
   router: RouterService;
   config: typeof config;
   fontCollector: FontCollector;
@@ -51,7 +54,6 @@ export interface AppServices {
   history: History;
   intl: {current: IntlShape | null};
   osWebLoader: ReturnType<typeof createOSWebLoader>;
-  practiceQuestionsLoader: ReturnType<typeof createPracticeQuestionsLoader>;
   prerenderedContent?: string;
   promiseCollector: PromiseCollector;
   searchClient: ReturnType<typeof createSearchClient>;

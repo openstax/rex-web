@@ -9,7 +9,6 @@ import {
   isPracticeQuestionsOpen,
   practiceQuestionsEnabled,
 } from '../../practiceQuestions/selectors';
-import { bookAndPage } from '../../selectors';
 import { captureOpeningElement } from '../../utils/focusManager';
 import { ToolbarDefaultButton, ToolbarDefaultIcon, ToolbarDefaultText } from './ToolbarDefaults';
 
@@ -20,9 +19,9 @@ const PracticeQuestionsButton = () => {
   const isPracticeQOpen = useSelector(isPracticeQuestionsOpen);
   const trackOpenClose = useAnalyticsEvent('openClosePracticeQuestions');
   const hasPracticeQs = useSelector(hasPracticeQuestions);
-  const { book, page } = useSelector(bookAndPage);
 
-  if (!isEnabled || !hasPracticeQs || !book || !page) { return null; }
+  // the summary is for the current book, and doesn't change while a page in it loads
+  if (!isEnabled || !hasPracticeQs) { return null; }
 
   const showPracticeQuestions = () => {
     captureOpeningElement('practicequestions');
