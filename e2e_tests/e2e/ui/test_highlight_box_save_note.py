@@ -136,8 +136,6 @@ async def test_highlight_box_note_colors(
     assert await home.highlights_option_text_color_check_green.is_visible()
 
     # THEN: Delete the created highlight
-    await chrome_page.keyboard.press("Escape")
-
     await home.click_highlights_option_page_menu()
 
     await home.click_highlights_option_page_menu_delete()

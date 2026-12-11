@@ -23,7 +23,7 @@ async def test_highlight_unsaved_confirmation_on_chapter_change(
 
     await home.double_click_text()
 
-    assert await home.highlight_infobox.is_visible()
+    await expect(home.highlight_infobox).to_be_visible()
 
     await home.oneclick_highlight_infobox()
 
@@ -41,8 +41,6 @@ async def test_highlight_unsaved_confirmation_on_chapter_change(
     await home.click_cancel_changes_button()
 
     assert not await home.unsaved_highlight_dialog_is_visible()
-
-    await home.oneclick_highlight_infobox()
 
     # THEN: Escape key has to be pressed twice to dismiss both the edit and info boxes
     await chrome_page.keyboard.press("Escape")
@@ -87,7 +85,7 @@ async def test_highlight_unsaved_confirmation_on_previous_next_page_change(
 
     await home.double_click_text()
 
-    assert await home.highlight_infobox.is_visible()
+    await expect(home.highlight_infobox).to_be_visible()
 
     await home.oneclick_highlight_infobox()
 
@@ -112,8 +110,6 @@ async def test_highlight_unsaved_confirmation_on_previous_next_page_change(
     await home.click_cancel_changes_button()
 
     assert not await home.unsaved_highlight_dialog_is_visible()
-
-    await home.oneclick_highlight_infobox()
 
     await home.fill_highlight_box_note_field("autotest highlight-2")
 
@@ -147,7 +143,7 @@ async def test_highlight_unsaved_confirmation_on_small_highlight_dialog(
 
     await home.double_click_text()
 
-    assert await home.highlight_infobox.is_visible()
+    await expect(home.highlight_infobox).to_be_visible()
 
     await home.oneclick_highlight_infobox()
 
