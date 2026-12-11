@@ -21,6 +21,8 @@ export type PracticeLaunch =
   { status: 'idle' }
   | { status: 'loading' }
   | { status: 'error' }
+  // the session's launch token expired; launching again won't help until the user launches rex again
+  | { status: 'expired' }
   // the launch url is cached on the assessments client, by assessment id, since it carries the launch token
   | { status: 'ready' };
 

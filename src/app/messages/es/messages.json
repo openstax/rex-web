@@ -165,6 +165,7 @@
   "i18n:practice-questions:popup:filters:chapters": "Capítulo y sección",
   "i18n:practice-questions:popup:filters:filter-by:aria-label": "Seleccione las preguntas de práctica por {filtro}",
   "i18n:practice-questions:popup:launch-error": "No se pudieron cargar las preguntas de práctica. Vuelva a intentarlo más tarde.",
+  "i18n:practice-questions:popup:session-expired": "Su sesión ha caducado.",
   "i18n:practice-questions:popup:login-text": "<a href=\"{loginLink}\">Inicie sesión</a> para practicar con preguntas de esta sección.",
   "i18n:practice-questions:popup:frame-title": "Preguntas de práctica: {section}",
   "i18n:practice-questions:popup:heading": "Preguntas de práctica",

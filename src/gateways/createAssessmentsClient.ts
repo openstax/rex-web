@@ -1,5 +1,6 @@
 import { FetchConfig } from '@openstax/ts-utils/fetch';
 import merge from 'lodash/fp/merge';
+import { SessionExpiredError } from '../app/errors/applicationErrors';
 
 // the assessments url comes from environment.json, so it's passed on every call instead of when the client is made
 
@@ -67,14 +68,18 @@ export default (getAuthorizedFetchConfig: () => Promise<FetchConfig> = () => Pro
       return items;
     },
     launchEmbed: async(baseUrl: string, payload: LaunchEmbedPayload): Promise<LaunchEmbedResponse> => {
-      const response = assertOk(
-        await fetch(apiUrl(baseUrl, '/api/v0/launch-embed'), merge({
-          body: JSON.stringify(payload),
-          headers: { 'Content-Type': 'application/json' },
-          method: 'POST',
-        }, await getAuthorizedFetchConfig())),
-        'assessments launch'
-      );
+      const response = await fetch(apiUrl(baseUrl, '/api/v0/launch-embed'), merge({
+        body: JSON.stringify(payload),
+        headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+      }, await getAuthorizedFetchConfig()));
+
+      // the launch token the session came with (sent in X-Launch-Token) expired
+      if (response.status === 440) {
+        throw new SessionExpiredError();
+      }
+
+      assertOk(response, 'assessments launch');
       const launch: LaunchEmbedResponse = await response.json();
       launchUrls.set(payload.assessmentId, launch.launchUrl);
       return launch;

@@ -238,6 +238,18 @@ describe('ShowPracticeQuestions', () => {
     expect(component.root.findAllByType('iframe')).toHaveLength(0);
   });
 
+  it('renders an expired message when the session\'s launch token expired', () => {
+    store.dispatch(setSelectedSection(sectionWithAssessment));
+    store.dispatch(receivePracticeLaunchError({ expired: true, sectionId: sectionWithAssessment.id }));
+
+    const component = renderer.create(render());
+
+    const alert = component.root.findByProps({ role: 'alert' });
+    expect(alert.findByProps({ className: 'show-practice-questions-error' }).children)
+      .toEqual(['Your session has expired.']);
+    expect(component.root.findAllByType('iframe')).toHaveLength(0);
+  });
+
   it('renders the empty screen with the next section for a section without an assessment', () => {
     store.dispatch(setSelectedSection(sectionWithoutAssessment));
 

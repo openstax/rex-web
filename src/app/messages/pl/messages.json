@@ -165,6 +165,7 @@
   "i18n:practice-questions:popup:filters:chapters": "Rozdział i sekcja",
   "i18n:practice-questions:popup:filters:filter-by:aria-label": "Wybierz Ćwiczenia wg {filter}",
   "i18n:practice-questions:popup:launch-error": "Nie udało się wczytać ćwiczeń. Spróbuj ponownie później.",
+  "i18n:practice-questions:popup:session-expired": "Twoja sesja wygasła.",
   "i18n:practice-questions:popup:login-text": "<a href=\"{loginLink}\">Zaloguj się,</a> żeby ćwiczyć z pytaniami do tej sekcji.",
   "i18n:practice-questions:popup:frame-title": "Ćwiczenia: {section}",
   "i18n:practice-questions:popup:heading": "Ćwiczenia",

@@ -1,4 +1,5 @@
 import Sentry from '../../../../helpers/Sentry';
+import { SessionExpiredError } from '../../../errors/applicationErrors';
 import { user as userSelector } from '../../../auth/selectors';
 import { assessmentsApiUrl as assessmentsApiUrlSelector } from '../../../environmentConfigs/selectors';
 import { ActionHookBody, AppServices, MiddlewareAPI } from '../../../types';
@@ -70,9 +71,13 @@ export const launchHookBody: ActionHookBody<typeof requestPracticeLaunch> = (ser
       services.dispatch(receivePracticeLaunch({ sectionId: payload.sectionId }));
     }
   } catch (error) {
-    Sentry.captureException(error);
+    // an expired session isn't a failure to report, the user just has to launch rex again
+    const expired = error instanceof SessionExpiredError;
+    if (!expired) {
+      Sentry.captureException(error);
+    }
     if (isCurrentLaunch()) {
-      services.dispatch(receivePracticeLaunchError({ sectionId: payload.sectionId }));
+      services.dispatch(receivePracticeLaunchError({ expired, sectionId: payload.sectionId }));
     }
   }
 };

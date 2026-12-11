@@ -107,6 +107,13 @@ describe('practice questions reducer', () => {
       expect(state.launch).toEqual({ status: 'error' });
     });
 
+    it('reduces an expired launch for the selected section', () => {
+      const state = reducer(
+        loadingState, actions.receivePracticeLaunchError({ expired: true, sectionId: section.id })
+      );
+      expect(state.launch).toEqual({ status: 'expired' });
+    });
+
     it('ignores results for a section that is no longer selected', () => {
       expect(reducer(loadingState, actions.receivePracticeLaunch({ sectionId: otherSection.id }))).toBe(loadingState);
       expect(reducer(loadingState, actions.receivePracticeLaunchError({ sectionId: otherSection.id })))

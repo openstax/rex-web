@@ -35,7 +35,7 @@ const reducer: Reducer<State, AnyAction> = (state = initialState, action): State
         : state;
     case getType(actions.receivePracticeLaunchError):
       return state.selectedSection?.id === action.payload.sectionId
-        ? {...state, launch: { status: 'error' }}
+        ? {...state, launch: { status: action.payload.expired ? 'expired' : 'error' }}
         : state;
     default:
       return state;

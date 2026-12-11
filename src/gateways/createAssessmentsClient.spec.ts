@@ -1,3 +1,4 @@
+import { SessionExpiredError } from '../app/errors/applicationErrors';
 import createAssessmentsClient from './createAssessmentsClient';
 
 const mockResponse = (status: number, data: any) => Promise.resolve({
@@ -65,6 +66,13 @@ describe('createAssessmentsClient', () => {
 
       await expect(createAssessmentsClient().launchEmbed('/apps/assessments', payload))
         .rejects.toThrow('assessments launch failed with status 401');
+    });
+
+    it('throws a session expired error when the launch token expired', async() => {
+      fetchMock.mockReturnValueOnce(mockResponse(440, {}));
+
+      await expect(createAssessmentsClient().launchEmbed('/apps/assessments', payload))
+        .rejects.toBeInstanceOf(SessionExpiredError);
     });
   });
 

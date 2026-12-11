@@ -23,7 +23,7 @@ export const receivePracticeLaunch = createStandardAction(
 )<PracticeLaunchResult>();
 export const receivePracticeLaunchError = createStandardAction(
   'Content/PracticeQuestions/Launch/receiveError'
-)<{ sectionId: string }>();
+)<{ sectionId: string, expired?: boolean }>();
 
 export const openPracticeQuestions = createStandardAction('Content/PracticeQuestions/open')<void>();
 export const closePracticeQuestions = createStandardAction('Content/PracticeQuestions/close')<void>();
