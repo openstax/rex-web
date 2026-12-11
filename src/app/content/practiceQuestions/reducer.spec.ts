@@ -14,7 +14,7 @@ describe('practice questions reducer', () => {
   it('keeps its state on locationChange', () => {
     const state: State = {
       ...initialState,
-      launch: { launchUrl: 'https://launch', status: 'ready' },
+      launch: { status: 'ready' },
       selectedSection: section,
       summary,
     };
@@ -38,8 +38,27 @@ describe('practice questions reducer', () => {
     expect(newState).toBe(state);
   });
 
-  it('reduces receivePracticeQuestionsSummary', () => {
-    expect(reducer(initialState, actions.receivePracticeQuestionsSummary(summary)).summary).toEqual(summary);
+  describe('summary', () => {
+    it('reduces requestPracticeQuestionsSummary', () => {
+      expect(reducer(initialState, actions.requestPracticeQuestionsSummary('book-id')).summaryRequestedFor)
+        .toEqual('book-id');
+    });
+
+    it('reduces receivePracticeQuestionsSummary', () => {
+      const state = reducer(
+        { ...initialState, summaryRequestedFor: 'book-id' },
+        actions.receivePracticeQuestionsSummary(summary)
+      );
+      expect(state.summary).toEqual(summary);
+      expect(state.summaryRequestedFor).toEqual(null);
+    });
+
+    it('reduces receivePracticeQuestionsSummaryError for the requested book', () => {
+      const state = { ...initialState, summaryRequestedFor: 'book-id' };
+      expect(reducer(state, actions.receivePracticeQuestionsSummaryError('book-id')).summaryRequestedFor)
+        .toEqual(null);
+      expect(reducer(state, actions.receivePracticeQuestionsSummaryError('other-book'))).toBe(state);
+    });
   });
 
   describe('setSelectedSection', () => {
@@ -69,10 +88,8 @@ describe('practice questions reducer', () => {
     const loadingState: State = { ...initialState, launch: { status: 'loading' }, selectedSection: section, summary };
 
     it('reduces receivePracticeLaunch for the selected section', () => {
-      const state = reducer(loadingState, actions.receivePracticeLaunch({
-        launchUrl: 'https://launch', sectionId: section.id,
-      }));
-      expect(state.launch).toEqual({ launchUrl: 'https://launch', status: 'ready' });
+      const state = reducer(loadingState, actions.receivePracticeLaunch({ sectionId: section.id }));
+      expect(state.launch).toEqual({ status: 'ready' });
     });
 
     it('reduces receivePracticeLaunchError for the selected section', () => {
@@ -81,9 +98,7 @@ describe('practice questions reducer', () => {
     });
 
     it('ignores results for a section that is no longer selected', () => {
-      expect(reducer(loadingState, actions.receivePracticeLaunch({
-        launchUrl: 'https://launch', sectionId: otherSection.id,
-      }))).toBe(loadingState);
+      expect(reducer(loadingState, actions.receivePracticeLaunch({ sectionId: otherSection.id }))).toBe(loadingState);
       expect(reducer(loadingState, actions.receivePracticeLaunchError({ sectionId: otherSection.id })))
         .toBe(loadingState);
     });

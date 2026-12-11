@@ -4,10 +4,13 @@ import createTestStore from '../../../../test/createTestStore';
 import { book, shortPage } from '../../../../test/mocks/archiveLoader';
 import { mockCmsBook } from '../../../../test/mocks/osWebLoader';
 import { receiveFeatureFlags } from '../../../featureFlags/actions';
+import { locationChange } from '../../../navigation/actions';
 import * as navigationSelectors from '../../../navigation/selectors';
 import { MiddlewareAPI, Store } from '../../../types';
+import { assertWindow } from '../../../utils';
 import { receiveBook, receivePage } from '../../actions';
 import { modalQueryParameterName, practiceQuestionsFeatureFlag } from '../../constants';
+import { content } from '../../routes';
 import { LinkedArchiveTreeSection } from '../../types';
 import { formatBookData } from '../../utils';
 import * as archiveTreeUtils from '../../utils/archiveTreeUtils';
@@ -344,7 +347,7 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     store.dispatch(receivePracticeQuestionsSummary(mockSummaryResponse));
     const section = archiveTreeUtils.findArchiveTreeNodeById(book.tree, shortPage.id) as LinkedArchiveTreeSection;
     store.dispatch(setSelectedSection(section));
-    store.dispatch(receivePracticeLaunch({ launchUrl: 'https://launch', sectionId: section.id }));
+    store.dispatch(receivePracticeLaunch({ sectionId: section.id }));
 
     jest.spyOn(navigationSelectors, 'query').mockReturnValue({
       [modalQueryParameterName]: modalUrlName,
@@ -353,6 +356,63 @@ describe('loadPracticeQuestionsSummaryHookBody', () => {
     await (require('./locationChange').default)(helpers)();
 
     expect(dispatch).not.toHaveBeenCalledWith(setSelectedSection(expect.anything()));
+  });
+
+  it('does not search again while a search for the book is in the air', async() => {
+    store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+    store.dispatch(receivePage({...shortPage, references: []}));
+    store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
+
+    let resolveSearch: (results: typeof searchResults) => void = () => undefined;
+    const search = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
+      .mockReturnValue(new Promise((resolve) => { resolveSearch = resolve; }));
+
+    const first = hookBody();
+    await hookBody();
+    expect(search).toHaveBeenCalledTimes(1);
+
+    resolveSearch(searchResults);
+    await first;
+    expect(dispatch).toHaveBeenCalledWith(receivePracticeQuestionsSummary(mockSummaryResponse));
+  });
+
+  it('searches again after a search fails', async() => {
+    store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+    store.dispatch(receivePage({...shortPage, references: []}));
+    store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
+
+    const search = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments')
+      .mockRejectedValueOnce(new Error('nope'))
+      .mockResolvedValueOnce(searchResults);
+
+    await hookBody();
+    await hookBody();
+
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(dispatch).toHaveBeenCalledWith(receivePracticeQuestionsSummary(mockSummaryResponse));
+  });
+
+  it('keeps the assessments url and loads the new book\'s summary after changing books', async() => {
+    store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+    store.dispatch(receivePage({...shortPage, references: []}));
+    store.dispatch(receiveFeatureFlags([practiceQuestionsFeatureFlag]));
+    store.dispatch(receivePracticeQuestionsSummary({ assessmentIds: { asd: 'a' }, bookId: 'old-book' }));
+
+    store.dispatch(locationChange({
+      action: 'PUSH',
+      location: { ...assertWindow().location, pathname: '/books/other-book/pages/page', state: {} },
+      match: { params: { book: { slug: 'other-book' }, page: { slug: 'page' } }, route: content },
+    } as any));
+    expect(store.getState().environmentConfigs.assessmentsApiUrl).toEqual(assessmentsApiUrl);
+    expect(store.getState().content.practiceQuestions.summary).toBe(null);
+
+    store.dispatch(receiveBook(formatBookData(book, mockCmsBook)));
+    store.dispatch(receivePage({...shortPage, references: []}));
+    const search = jest.spyOn(helpers.assessmentsClient, 'searchPublicAssessments').mockResolvedValue([]);
+
+    await hookBody();
+
+    expect(search).toHaveBeenCalledWith(assessmentsApiUrl, expect.anything());
   });
 
   it('does not fetch pq summary without an assessments url', async() => {

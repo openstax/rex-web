@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactTestUtils from 'react-dom/test-utils';
 import renderer, { act } from 'react-test-renderer';
+import createTestServices from '../../../../test/createTestServices';
 import createTestStore from '../../../../test/createTestStore';
 import { book, shortPage } from '../../../../test/mocks/archiveLoader';
 import { renderToDom } from '../../../../test/reactutils';
@@ -9,6 +10,7 @@ import { Store } from '../../../types';
 import { assertDefined, assertNotNull, assertWindow } from '../../../utils';
 import { receiveBook, receivePage } from '../../actions';
 import { content } from '../../routes';
+import * as contentSelectors from '../../selectors';
 import LoaderWrapper from '../../styles/LoaderWrapper';
 import { LinkedArchiveTreeSection } from '../../types';
 import { findArchiveTreeNodeById, splitTitleParts } from '../../utils/archiveTreeUtils';
@@ -18,6 +20,7 @@ import {
   receivePracticeQuestionsSummary,
   setSelectedSection,
 } from '../actions';
+import { getSectionAssessmentId } from '../utils';
 import EmptyScreen, { EmptyScreenStatus } from './EmptyScreen';
 import Filters from './Filters';
 import ShowPracticeQuestions, { SectionTitle } from './ShowPracticeQuestions';
@@ -30,7 +33,9 @@ jest.mock('./EmptyScreen', () => ({
 
 describe('ShowPracticeQuestions', () => {
   let store: Store;
+  let services: ReturnType<typeof createTestServices>;
   let render: () => JSX.Element;
+  let receiveLaunch: (section: LinkedArchiveTreeSection, launchUrl?: string) => void;
   let onUnhandledEscape: jest.Mock;
   let sectionWithAssessment: LinkedArchiveTreeSection;
   let sectionWithoutAssessment: LinkedArchiveTreeSection;
@@ -39,7 +44,17 @@ describe('ShowPracticeQuestions', () => {
   beforeEach(() => {
     store = createTestStore();
     onUnhandledEscape = jest.fn();
-    render = () => <TestContainer store={store}>
+    services = createTestServices();
+    // what the launch hook does: cache the url for the section's assessment, then mark the launch ready
+    receiveLaunch = (section, launchUrl = 'https://launch/url') => {
+      const summary = assertNotNull(store.getState().content.practiceQuestions.summary, 'summary should be loaded');
+      services.assessmentsClient.setLaunchUrl(
+        assertDefined(getSectionAssessmentId(summary, section.id), 'section should have an assessment'),
+        launchUrl
+      );
+      store.dispatch(receivePracticeLaunch({ sectionId: section.id }));
+    };
+    render = () => <TestContainer services={services} store={store}>
       <ShowPracticeQuestions onUnhandledEscape={onUnhandledEscape} />
     </TestContainer>;
     sectionWithAssessment = assertDefined(
@@ -88,6 +103,38 @@ describe('ShowPracticeQuestions', () => {
     expect(() => component.root.findByType(LoaderWrapper)).toThrow();
   });
 
+  describe('on a page that wasn\'t found', () => {
+    beforeEach(() => {
+      store = createTestStore();
+      store.dispatch(receiveBook(book));
+      store.dispatch(receivePracticeQuestionsSummary({
+        assessmentIds: { [sectionWithAssessment.id]: 'assessment-1' },
+        bookId: book.id,
+      }));
+      jest.spyOn(contentSelectors, 'pageNotFound').mockReturnValue(true);
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('renders the empty status instead of a loader', () => {
+      const component = renderer.create(render());
+
+      expect(() => component.root.findByType(LoaderWrapper)).toThrow();
+      expect(() => component.root.findByType(EmptyScreenStatus)).not.toThrow();
+    });
+
+    it('renders the launch of a section selected from the filters', () => {
+      store.dispatch(setSelectedSection(sectionWithAssessment));
+      receiveLaunch(sectionWithAssessment, 'https://launch/url');
+
+      const component = renderer.create(render());
+
+      expect(component.root.findByType('iframe').props.src).toEqual('https://launch/url');
+    });
+  });
+
   it('renders a loader while the selected section launches', () => {
     store.dispatch(setSelectedSection(sectionWithAssessment));
 
@@ -104,7 +151,7 @@ describe('ShowPracticeQuestions', () => {
     const component = renderer.create(render());
 
     act(() => {
-      store.dispatch(receivePracticeLaunch({ launchUrl: 'https://launch/url', sectionId: sectionWithAssessment.id }));
+      receiveLaunch(sectionWithAssessment, 'https://launch/url');
     });
 
     const frame = component.root.findByType('iframe');
@@ -116,7 +163,7 @@ describe('ShowPracticeQuestions', () => {
 
   it('renders a loader again when another section is selected', () => {
     store.dispatch(setSelectedSection(sectionWithAssessment));
-    store.dispatch(receivePracticeLaunch({ launchUrl: 'https://launch/url', sectionId: sectionWithAssessment.id }));
+    receiveLaunch(sectionWithAssessment, 'https://launch/url');
 
     const component = renderer.create(render());
 
@@ -126,6 +173,35 @@ describe('ShowPracticeQuestions', () => {
 
     expect(component.root.findAllByType('iframe')).toHaveLength(0);
     expect(() => component.root.findByType(LoaderWrapper)).not.toThrow();
+  });
+
+  it('renders the new launch when the same section is launched again', () => {
+    store.dispatch(setSelectedSection(sectionWithAssessment));
+    receiveLaunch(sectionWithAssessment, 'https://launch/first');
+
+    const component = renderer.create(render());
+    expect(component.root.findByType('iframe').props.src).toEqual('https://launch/first');
+
+    // eg retrying after the popup reopens: selecting starts loading, and ready re-renders with the cached url
+    act(() => {
+      store.dispatch(setSelectedSection(sectionWithAssessment));
+    });
+    expect(component.root.findAllByType('iframe')).toHaveLength(0);
+
+    act(() => {
+      receiveLaunch(sectionWithAssessment, 'https://launch/second');
+    });
+    expect(component.root.findByType('iframe').props.src).toEqual('https://launch/second');
+  });
+
+  it('renders an error when the launch is ready without a cached url', () => {
+    store.dispatch(setSelectedSection(sectionWithAssessment));
+    store.dispatch(receivePracticeLaunch({ sectionId: sectionWithAssessment.id }));
+
+    const component = renderer.create(render());
+
+    expect(component.root.findByProps({ role: 'alert' })).toBeDefined();
+    expect(component.root.findAllByType('iframe')).toHaveLength(0);
   });
 
   it('renders an error when the launch fails', () => {
@@ -168,7 +244,7 @@ describe('ShowPracticeQuestions', () => {
 
     const renderReadyLaunch = () => {
       store.dispatch(setSelectedSection(sectionWithAssessment));
-      store.dispatch(receivePracticeLaunch({ launchUrl, sectionId: sectionWithAssessment.id }));
+      receiveLaunch(sectionWithAssessment, launchUrl);
       const { node, unmount } = renderToDom(render());
       const frame = assertNotNull(node.querySelector('iframe'), 'frame should render');
       return { frame, unmount };
@@ -208,6 +284,62 @@ describe('ShowPracticeQuestions', () => {
       postFromFrame(contentWindow, { type: 'UnhandledEscape' });
 
       expect(onUnhandledEscape).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('tabbing past the launch', () => {
+    const renderInDialog = () => {
+      store.dispatch(setSelectedSection(sectionWithAssessment));
+      receiveLaunch(sectionWithAssessment, 'https://launch/url');
+      const { root, unmount } = renderToDom(<div role='dialog'>
+        <button data-testid='close'>close</button>
+        {render()}
+      </div>);
+      const sentinel = assertNotNull(
+        root.querySelector('[data-testid="practice-questions-frame-end"]'), 'sentinel should render'
+      ) as any;
+      const frame = assertNotNull(root.querySelector('iframe'), 'frame should render') as any;
+      const close = assertNotNull(root.querySelector('[data-testid="close"]'), 'close should render') as any;
+      return { close, frame, sentinel, unmount };
+    };
+
+    it('wraps to the dialog\'s first control when focus leaves the frame', () => {
+      const { close, sentinel, unmount } = renderInDialog();
+
+      ReactTestUtils.Simulate.focus(sentinel, { relatedTarget: null } as any);
+
+      expect(assertWindow().document.activeElement).toBe(close);
+      unmount();
+    });
+
+    it('wraps to the dialog\'s first control when focus comes from the frame element', () => {
+      const { close, frame, sentinel, unmount } = renderInDialog();
+
+      ReactTestUtils.Simulate.focus(sentinel, { relatedTarget: frame } as any);
+
+      expect(assertWindow().document.activeElement).toBe(close);
+      unmount();
+    });
+
+    it('moves into the frame when the trap wraps shift+tab to it', () => {
+      const { close, frame, sentinel, unmount } = renderInDialog();
+
+      ReactTestUtils.Simulate.focus(sentinel, { relatedTarget: close } as any);
+
+      expect(assertWindow().document.activeElement).toBe(frame);
+      unmount();
+    });
+
+    it('does nothing outside a dialog', () => {
+      store.dispatch(setSelectedSection(sectionWithAssessment));
+      receiveLaunch(sectionWithAssessment, 'https://launch/url');
+      const { root, unmount } = renderToDom(render());
+      const sentinel = assertNotNull(
+        root.querySelector('[data-testid="practice-questions-frame-end"]'), 'sentinel should render'
+      ) as any;
+
+      expect(() => ReactTestUtils.Simulate.focus(sentinel, { relatedTarget: null } as any)).not.toThrow();
+      unmount();
     });
   });
 });

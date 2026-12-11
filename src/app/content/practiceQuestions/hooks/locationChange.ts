@@ -7,7 +7,12 @@ import { isLinkedArchiveTreeSection } from '../../guards';
 import { book as bookSelector, bookAndPage } from '../../selectors';
 import { Book } from '../../types';
 import { findArchiveTreeNodeById } from '../../utils/archiveTreeUtils';
-import { receivePracticeQuestionsSummary, setSelectedSection } from '../actions';
+import {
+  receivePracticeQuestionsSummary,
+  receivePracticeQuestionsSummaryError,
+  requestPracticeQuestionsSummary,
+  setSelectedSection,
+} from '../actions';
 import { modalUrlName } from '../constants';
 import {
   hasPracticeQuestions,
@@ -15,6 +20,7 @@ import {
   practiceQuestionsEnabled,
   practiceQuestionsSummary as practiceQuestionsSummarySelector,
   selectedSection as selectedSectionSelector,
+  summaryRequestedFor as summaryRequestedForSelector,
 } from '../selectors';
 import { buildPracticeQuestionsSummary, getBookOrn, practiceQuestionsAssessmentType } from '../utils';
 
@@ -24,6 +30,8 @@ const loadAndDispatchSummary = async(
   book: Book,
   assessmentsApiUrl: string
 ) => {
+  services.dispatch(requestPracticeQuestionsSummary(book.id));
+
   try {
     const assessments = await services.assessmentsClient.searchPublicAssessments(assessmentsApiUrl, {
       assessmentType: practiceQuestionsAssessmentType,
@@ -36,6 +44,7 @@ const loadAndDispatchSummary = async(
     services.dispatch(receivePracticeQuestionsSummary(buildPracticeQuestionsSummary(book.id, assessments)));
   } catch (error) {
     Sentry.captureException(error);
+    services.dispatch(receivePracticeQuestionsSummaryError(book.id));
   }
 };
 
@@ -77,7 +86,11 @@ export const loadPracticeQuestionsSummaryHookBody = (services: MiddlewareAPI & A
   const assessmentsApiUrl = assessmentsApiUrlSelector(state);
   const summary = practiceQuestionsSummarySelector(state);
 
-  if (!book || !page || !isEnabled || !assessmentsApiUrl || summary !== null) { return; }
+  if (
+    !book || !page || !isEnabled || !assessmentsApiUrl
+    // loaded, or another trigger is already loading it
+    || summary !== null || summaryRequestedForSelector(state) === book.id
+  ) { return; }
 
   await loadAndDispatchSummary(services, book, assessmentsApiUrl);
 

@@ -63,10 +63,8 @@ describe('launchSelectedSectionHookBody', () => {
       platform: 'rex',
       registrationScope: book.id,
     });
-    expect(dispatch).toHaveBeenCalledWith(receivePracticeLaunch({
-      launchUrl: 'https://launch/url',
-      sectionId: section.id,
-    }));
+    expect(helpers.assessmentsClient.getLaunchUrl('assessment-id')).toEqual('https://launch/url');
+    expect(dispatch).toHaveBeenCalledWith(receivePracticeLaunch({ sectionId: section.id }));
   });
 
   it('reports launch failures', async() => {
@@ -106,7 +104,7 @@ describe('launchSelectedSectionHookBody', () => {
 
   it('does not launch again once the launch isn\'t loading', async() => {
     store.dispatch(setSelectedSection(section));
-    store.dispatch(receivePracticeLaunch({ launchUrl: 'https://launch/url', sectionId: section.id }));
+    store.dispatch(receivePracticeLaunch({ sectionId: section.id }));
 
     await hookBody();
 
@@ -137,6 +135,7 @@ describe('launchSelectedSectionHookBody', () => {
     await hookBody();
 
     expect(dispatch).not.toHaveBeenCalledWith(receivePracticeLaunch(expect.anything()));
+    expect(helpers.assessmentsClient.getLaunchUrl('assessment-id')).toBeUndefined();
     expect(store.getState().content.practiceQuestions.launch).toEqual({ status: 'loading' });
   });
 });

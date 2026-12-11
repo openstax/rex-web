@@ -47,7 +47,9 @@ export const launchSelectedSectionHookBody = (services: MiddlewareAPI & AppServi
       registrationScope: book.id,
     });
     if (isCurrentLaunch()) {
-      services.dispatch(receivePracticeLaunch({ launchUrl, sectionId: section.id }));
+      // cache first: moving the launch from loading to ready is what makes the frame read it
+      services.assessmentsClient.setLaunchUrl(assessmentId, launchUrl);
+      services.dispatch(receivePracticeLaunch({ sectionId: section.id }));
     }
   } catch (error) {
     Sentry.captureException(error);

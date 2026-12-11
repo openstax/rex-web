@@ -23,6 +23,11 @@ export const practiceQuestionsSummary = createSelector(
   (state, book) => state.summary && book && state.summary.bookId === book.id ? state.summary : null
 );
 
+export const summaryRequestedFor = createSelector(
+  localState,
+  (state) => state.summaryRequestedFor
+);
+
 export const hasPracticeQuestions = createSelector(
   practiceQuestionsSummary,
   (summary) => Boolean(summary && Object.keys(summary.assessmentIds).length > 0)

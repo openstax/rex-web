@@ -6,6 +6,12 @@ export const setSelectedSection = createStandardAction(
   'Content/PracticeQuestions/setSelectedSection'
 )<LinkedArchiveTreeSection | null>();
 
+export const requestPracticeQuestionsSummary = createStandardAction(
+  'Content/PracticeQuestions/Summary/request'
+)<string>();
+export const receivePracticeQuestionsSummaryError = createStandardAction(
+  'Content/PracticeQuestions/Summary/receiveError'
+)<string>();
 export const receivePracticeQuestionsSummary = createStandardAction(
   'Content/PracticeQuestions/Summary/receive'
 )<PracticeQuestionsSummary>();

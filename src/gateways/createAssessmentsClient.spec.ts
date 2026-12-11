@@ -67,4 +67,17 @@ describe('createAssessmentsClient', () => {
         .rejects.toThrow('assessments launch failed with status 401');
     });
   });
+
+  describe('launch urls', () => {
+    it('caches launch urls by assessment, per client', () => {
+      const client = createAssessmentsClient();
+
+      expect(client.getLaunchUrl('a1')).toBeUndefined();
+      client.setLaunchUrl('a1', 'https://launch/1');
+      client.setLaunchUrl('a1', 'https://launch/2');
+
+      expect(client.getLaunchUrl('a1')).toEqual('https://launch/2');
+      expect(createAssessmentsClient().getLaunchUrl('a1')).toBeUndefined();
+    });
+  });
 });

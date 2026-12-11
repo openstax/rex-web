@@ -39,38 +39,47 @@ const assertOk = (response: Response, description: string) => {
   return response;
 };
 
-export default (getAuthorizedFetchConfig: () => Promise<FetchConfig> = () => Promise.resolve({})) => ({
-  // unauthenticated, and cached on the edge, so it doesn't send credentials
-  searchPublicAssessments: async(
-    baseUrl: string, filters: { assessmentType: string; scope: string }
-  ): Promise<PublicAssessment[]> => {
-    const items: PublicAssessment[] = [];
-    let page = 1;
-    let totalPages = 1;
+export default (getAuthorizedFetchConfig: () => Promise<FetchConfig> = () => Promise.resolve({})) => {
+  // launch urls carry the launch token, so they're kept here, out of redux state and error reporting
+  const launchUrls = new Map<string, string>();
 
-    do {
-      const query = new URLSearchParams({ ...filters, page: String(page) });
+  return {
+    // unauthenticated, and cached on the edge, so it doesn't send credentials
+    searchPublicAssessments: async(
+      baseUrl: string, filters: { assessmentType: string; scope: string }
+    ): Promise<PublicAssessment[]> => {
+      const items: PublicAssessment[] = [];
+      let page = 1;
+      let totalPages = 1;
+
+      do {
+        const query = new URLSearchParams({ ...filters, page: String(page) });
+        const response = assertOk(
+          await fetch(`${apiUrl(baseUrl, '/api/v0/public/assessments')}?${query}`),
+          'assessments search'
+        );
+        const body: PublicAssessmentSearchResponse = await response.json();
+        items.push(...body.items);
+        totalPages = body.meta.totalPages;
+        page++;
+      } while (page <= totalPages);
+
+      return items;
+    },
+    launchEmbed: async(baseUrl: string, payload: LaunchEmbedPayload): Promise<LaunchEmbedResponse> => {
       const response = assertOk(
-        await fetch(`${apiUrl(baseUrl, '/api/v0/public/assessments')}?${query}`),
-        'assessments search'
+        await fetch(apiUrl(baseUrl, '/api/v0/launch-embed'), merge({
+          body: JSON.stringify(payload),
+          headers: { 'Content-Type': 'application/json' },
+          method: 'POST',
+        }, await getAuthorizedFetchConfig())),
+        'assessments launch'
       );
-      const body: PublicAssessmentSearchResponse = await response.json();
-      items.push(...body.items);
-      totalPages = body.meta.totalPages;
-      page++;
-    } while (page <= totalPages);
-
-    return items;
-  },
-  launchEmbed: async(baseUrl: string, payload: LaunchEmbedPayload): Promise<LaunchEmbedResponse> => {
-    const response = assertOk(
-      await fetch(apiUrl(baseUrl, '/api/v0/launch-embed'), merge({
-        body: JSON.stringify(payload),
-        headers: { 'Content-Type': 'application/json' },
-        method: 'POST',
-      }, await getAuthorizedFetchConfig())),
-      'assessments launch'
-    );
-    return response.json();
-  },
-});
+      return response.json();
+    },
+    getLaunchUrl: (assessmentId: string): string | undefined => launchUrls.get(assessmentId),
+    setLaunchUrl: (assessmentId: string, launchUrl: string) => {
+      launchUrls.set(assessmentId, launchUrl);
+    },
+  };
+};
