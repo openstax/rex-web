@@ -30,9 +30,6 @@ export type LaunchToken = {tokenString: string, tokenData: LaunchTokenClaims};
 export const hasSubject = (tokenData: JsonCompatibleStruct): tokenData is LaunchTokenClaims =>
   typeof tokenData.sub === 'string';
 
-export const isExpired = (tokenData: JsonCompatibleStruct) =>
-  typeof tokenData.exp === 'number' && tokenData.exp * 1000 <= Date.now();
-
 // The token's consent preferences
 export const getTokenConsentPreferences = (tokenData: JsonCompatibleStruct) =>
   parseConsentPreferences(tokenData.consentPreferences);

@@ -58,13 +58,20 @@ describe('pullCredentials', () => {
       ['invalid', 'asdf'],
       ['non-object', `a.${assertWindow().btoa('[]')}.b`],
       ['subject-less', jwt.sign({stuff: 'things'}, 'secret')],
-      ['expired', expiredToken()],
     ])('treats an %s one as no launch session and discards the stored token', (_, token) => {
       assertWindow().sessionStorage.setItem('launchToken', validToken('old-launch'));
       setLocation(`t=${token}`);
 
       expect(pullCredentials(assertWindow())).toEqual({type: 'cookie'});
       expect(storedToken()).toBe(null);
+    });
+
+    it('uses an expired one, so the session expires instead of using the cookie', () => {
+      const token = expiredToken();
+      setLocation(`t=${token}`);
+
+      expect(getLaunchToken(pullCredentials(assertWindow()))?.tokenString).toEqual(token);
+      expect(storedToken()).toEqual(token);
     });
 
     it('ignores auth=embedded, which isn\'t a token, and leaves it in the url', () => {
@@ -121,15 +128,21 @@ describe('pullCredentials', () => {
       });
     });
 
-    it.each([
-      ['invalid', 'asdf'],
-      ['expired', expiredToken()],
-    ])('discards an %s stored token', (_, token) => {
-      assertWindow().sessionStorage.setItem('launchToken', token);
+    it('discards an invalid stored token', () => {
+      assertWindow().sessionStorage.setItem('launchToken', 'asdf');
       setLocation('');
 
       expect(pullCredentials(assertWindow())).toEqual({type: 'cookie'});
       expect(storedToken()).toBe(null);
+    });
+
+    it('uses an expired stored token, so the session expires instead of using the cookie', () => {
+      const token = expiredToken();
+      assertWindow().sessionStorage.setItem('launchToken', token);
+      setLocation('');
+
+      expect(getLaunchToken(pullCredentials(assertWindow()))?.tokenString).toEqual(token);
+      expect(storedToken()).toEqual(token);
     });
 
     it('uses the cookie when nothing is stored', () => {

@@ -1,5 +1,5 @@
 import * as jwt from 'jsonwebtoken';
-import { decodeToken, getTokenConsentPreferences, getTokenConsentUrl, hasSubject, isExpired } from './launchToken';
+import { decodeToken, getTokenConsentPreferences, getTokenConsentUrl, hasSubject } from './launchToken';
 import { assertWindow } from '../utils/browser-assertions';
 
 describe('launchToken', () => {
@@ -24,17 +24,6 @@ describe('launchToken', () => {
 
     it('returns undefined when the token payload is not json', () => {
       expect(decodeToken(`a.${assertWindow().btoa('notjson')}.b`)).toBe(undefined);
-    });
-  });
-
-  describe('isExpired', () => {
-    it('is expired once exp has passed', () => {
-      expect(isExpired({exp: Math.floor(Date.now() / 1000) - 60})).toBe(true);
-    });
-
-    it('is not expired before exp, or without one', () => {
-      expect(isExpired({exp: Math.floor(Date.now() / 1000) + 60})).toBe(false);
-      expect(isExpired({})).toBe(false);
     });
   });
 
