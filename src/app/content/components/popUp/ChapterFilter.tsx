@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import AllOrNone from '../../../components/AllOrNone';
 import { PlainButton } from '../../../components/Button';
 import Checkbox from '../../../components/Checkbox';
-import { useTrapTabNavigation } from '../../../reactUtils/focusUtils';
+import { useFocusTrap } from '../../../reactUtils';
 import { LinkedArchiveTreeNode } from '../../types';
 import { splitTitleParts } from '../../utils/archiveTreeUtils';
 import { AngleIcon, Fieldset } from './Filters';
@@ -66,7 +66,7 @@ const ChapterFilter = (props: ChapterFilterProps) => {
   const intl = useIntl();
   const locationFiltersWithContent = props.locationFiltersWithContent ?? noLocationFiltersWithContent;
   const ref = React.useRef<HTMLElement>(null);
-  useTrapTabNavigation(ref);
+  useFocusTrap(ref);
 
   React.useEffect(() => {
     const selectedSectionId = Array.from(props.selectedLocationFilters).pop();

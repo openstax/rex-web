@@ -1,21 +1,8 @@
-import type { HTMLElement } from '@openstax/types/lib.dom';
+import type { HTMLElement, ParentNode } from '@openstax/types/lib.dom';
 import { assertWindow } from '../utils';
 
-// Elements the Tab trap cycles through: enabled form controls, links and elements with a
-// non-negative tabindex. It does not check visibility. Use isTabbable for that.
-export const focusableItemQuery = ([
-  'button',
-  'input',
-  'select',
-  'textarea',
-  '[href]',
-  'iframe:not([tabindex=\'-1\'])',
-  '[tabindex]:not([tabindex=\'-1\'])',
-])
-  .map((s) => (s.includes('[') ? s : `${s}:not([disabled])`))
-  .join(',');
-
-// Everything that may be a tab stop, used to remove tabbability from content behind a modal.
+// Everything that may be a tab stop. It finds the candidates for Tab traps and for removing
+// tabbability from content behind a modal. Narrow the result with isTabbable.
 // Based on https://stackoverflow.com/questions/1599660/which-html-elements-can-receive-focus/30753870#30753870
 // and https://allyjs.io/data-tables/focusable.html
 export const tabbableElementsSelector = [
@@ -155,3 +142,8 @@ export const isTabbable = (el: HTMLElement): boolean => {
 
   return takesFocus && isRenderedForFocus(el);
 };
+
+// The elements in `container` that focus() moves to, in document order. Positive tabindex values
+// are not used to reorder the result.
+export const getTabbables = (container: ParentNode): HTMLElement[] =>
+  Array.from(container.querySelectorAll<HTMLElement>(tabbableElementsSelector)).filter(isTabbable);

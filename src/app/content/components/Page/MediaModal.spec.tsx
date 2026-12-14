@@ -73,6 +73,7 @@ describe('MediaModal', () => {
     const wrapperElement = document.createElement('div');
     const closeButtonElement = document.createElement('button');
     wrapperElement.appendChild(closeButtonElement);
+    document.body.appendChild(wrapperElement);
     // Give the close button non-zero dimensions to simulate a visible, focusable element
     const spyFocus = jest.spyOn(closeButtonElement, 'focus');
 
@@ -110,6 +111,8 @@ describe('MediaModal', () => {
       wrapperElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
     });
     expect(spyFocus).toHaveBeenCalledTimes(initialCalls + 2);
+
+    wrapperElement.remove();
   });
 
 });

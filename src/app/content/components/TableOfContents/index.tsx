@@ -17,7 +17,7 @@ import { Header, HeaderText, SidebarPaneBody } from '../SidebarPane';
 import { LeftArrow, TimesIcon } from '../Toolbar/styled';
 import ContentLink from '../ContentLink';
 import getNumberWidth, { dividerWidth } from './utils';
-import { createTrapTab, useMatchMobileQuery, useMatchMobileMediumQuery, isSSR } from '../../../reactUtils';
+import { useFocusTrap, useMatchMobileQuery, isSSR } from '../../../reactUtils';
 import { stripHtml } from '../../../utils';
 import { iconSize, ExpandIcon, CollapseIcon } from '../../../components/Details';
 
@@ -37,20 +37,9 @@ function TabTrapper({
   mRef: MutableRefObject<HTMLElement>;
   isTocOpen: boolean;
 }) {
-  const isPhone = useMatchMobileMediumQuery();
   const isMobile = useMatchMobileQuery();
 
-  React.useEffect(() => {
-    if (!mRef?.current) {
-      return;
-    }
-    const listener = createTrapTab(mRef.current);
-    if (isTocOpen && isMobile) {
-      document?.addEventListener('keydown', listener, true);
-    }
-
-    return () => document?.removeEventListener('keydown', listener, true);
-  }, [mRef, isTocOpen, isMobile, isPhone]);
+  useFocusTrap(mRef, { isEnabled: isTocOpen && isMobile, listenOnDocument: true });
 
   return null;
 }

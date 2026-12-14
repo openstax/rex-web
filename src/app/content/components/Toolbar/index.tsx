@@ -18,7 +18,7 @@ import PracticeQuestionsButton from './PracticeQuestionsButton';
 import PrintButton from './PrintButton';
 import StudyGuidesButton from './StudyGuidesButton';
 import * as Styled from './styled';
-import { createTrapTab } from '../../../reactUtils';
+import { useFocusTrap } from '../../../reactUtils';
 
 const VerticalNav = () => {
   const isMobileMenuOpen = useSelector(mobileMenuOpen);
@@ -40,20 +40,7 @@ const VerticalNav = () => {
     return deregister;
   }, []);
 
-  React.useEffect(
-    () => {
-      if (isMobileMenuOpen && sidebarRef.current && !isTocOpen) {
-        const listener = createTrapTab(sidebarRef.current);
-
-        document?.addEventListener('keydown', listener, true);
-
-        return () => {
-          document?.removeEventListener('keydown', listener, true);
-        };
-      }
-    },
-    [isMobileMenuOpen, isTocOpen]
-  );
+  useFocusTrap(sidebarRef, { isEnabled: isMobileMenuOpen && !isTocOpen, listenOnDocument: true });
 
   return (
     <Styled.ToolbarWrapper

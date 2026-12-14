@@ -1,0 +1,180 @@
+/**
+ * Keeps Tab and Shift+Tab inside one or more regions of the page.
+ */
+
+import type {
+  EventListener,
+  HTMLElement,
+  KeyboardEvent,
+} from '@openstax/types/lib.dom';
+import React from 'react';
+import { assertDocument, assertWindow } from '../utils';
+import { restoreTextSelection, safeSaveTextSelection, scheduleSelectionRestoration } from './selectionPreservation';
+import { getTabbables, isTabbable, tabbableElementsSelector } from './tabbable';
+
+// Ring buffer arithmetic for circular navigation
+function ringAdd(arr: unknown[], a: number, b: number) {
+  return (arr.length + a + b) % arr.length;
+}
+
+interface TrapRegion {
+  container: HTMLElement;
+  // Tab stop candidates in document order. Candidates outside firstIndex..lastIndex may be hidden.
+  candidates: HTMLElement[];
+  firstIndex: number;
+  lastIndex: number;
+}
+
+// Only the two ends of a region matter, so check candidates from each end and stop at the first
+// one that can take focus. This avoids a style lookup for every element on every Tab.
+function findRegion(container: HTMLElement): TrapRegion | null {
+  const candidates = Array.from(container.querySelectorAll<HTMLElement>(tabbableElementsSelector));
+  const firstIndex = candidates.findIndex(isTabbable);
+
+  if (firstIndex === -1) {
+    return null;
+  }
+
+  let lastIndex = candidates.length - 1;
+  while (!isTabbable(candidates[lastIndex])) {
+    lastIndex--;
+  }
+
+  return { container, candidates, firstIndex, lastIndex };
+}
+
+// The element to wrap to when Tab leaves one end of the current region, or null when the browser
+// can move focus on its own. Focus on something that is not a candidate counts as before the first.
+function getWrapTarget(
+  regions: TrapRegion[],
+  current: TrapRegion,
+  activeElement: HTMLElement,
+  shiftKey: boolean
+): HTMLElement | null {
+  const index = current.candidates.indexOf(activeElement);
+  const position = regions.indexOf(current);
+
+  if (shiftKey && index <= current.firstIndex) {
+    const previous = regions[ringAdd(regions, position, -1)];
+    return previous.candidates[previous.lastIndex];
+  }
+
+  if (!shiftKey && index >= current.lastIndex) {
+    const next = regions[ringAdd(regions, position, 1)];
+    return next.candidates[next.firstIndex];
+  }
+
+  return null;
+}
+
+// Creates a keydown handler that cycles Tab focus within the given containers.
+// Based on https://hidde.blog/using-javascript-to-trap-focus-in-an-element/
+// Preserves text selection on Firefox when Tab navigation occurs.
+export function createTrapTab(...elements: HTMLElement[]) {
+  const containers = elements
+    .filter((c) => c && 'querySelectorAll' in c); // in some tests, this gets garbage
+
+  if (containers.length === 0) {
+    return () => null;
+  }
+
+  const win = assertWindow();
+
+  return (event: KeyboardEvent) => {
+    if (event.key !== 'Tab') {
+      return;
+    }
+
+    const regions = containers
+      .map(findRegion)
+      .filter((region): region is TrapRegion => region !== null);
+
+    if (regions.length === 0) {
+      return;
+    }
+
+    const savedRange = safeSaveTextSelection(win);
+    const restoreSelection = () => restoreTextSelection(win, savedRange);
+
+    const startEl = assertDocument().activeElement as HTMLElement;
+    const current = regions.find((region) => region.container.contains(startEl));
+
+    // Focus has escaped the trap
+    if (!current) {
+      const first = regions[0];
+      first.candidates[first.firstIndex].focus();
+      event.preventDefault();
+      restoreSelection();
+      return;
+    }
+
+    const wrapTarget = getWrapTarget(regions, current, startEl, event.shiftKey);
+
+    if (wrapTarget) {
+      wrapTarget.focus();
+      event.preventDefault();
+      restoreSelection();
+      return;
+    }
+
+    // Within a region the browser moves focus. Restore the selection after it does.
+    scheduleSelectionRestoration(win, restoreSelection);
+  };
+}
+
+// Focuses the first tabbable element while preserving text selection.
+// Used for modals/overlays that need initial focus but preserve user's text selection.
+function autoFocusFirstElement(el: HTMLElement): void {
+  const win = assertWindow();
+  const savedRange = safeSaveTextSelection(win);
+  const [first] = getTabbables(el);
+
+  if (first) {
+    const currentFocus = assertDocument().activeElement;
+    const isElementFocused = currentFocus && el.contains(currentFocus);
+
+    if (!isElementFocused) {
+      first.focus();
+      restoreTextSelection(win, savedRange);
+    }
+  }
+}
+
+interface FocusTrapOptions {
+  /** Set to false to leave the trap detached, e.g. so focus can be routed out of a card that is not being edited. Defaults to true. */
+  isEnabled?: boolean;
+  /** Focus the first tabbable element on mount. For modals and overlays. */
+  autoFocus?: boolean;
+  /** Re-attach the trap when this changes, for regions whose tab stops change (see EditCard). */
+  refreshOn?: unknown;
+  /** Listen on the whole document, so Tab from outside the region moves focus into it. Defaults to the region. */
+  listenOnDocument?: boolean;
+}
+
+/** The one Tab trap for a region. Only tabbable elements (see `isTabbable`) are tab stops. */
+export function useFocusTrap(
+  ref: React.MutableRefObject<HTMLElement | null>,
+  { isEnabled = true, autoFocus, refreshOn, listenOnDocument }: FocusTrapOptions = {}
+) {
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el?.addEventListener || !isEnabled) {
+      return;
+    }
+
+    if (autoFocus) {
+      try {
+        autoFocusFirstElement(el);
+      } catch (e) {
+        // Ignore errors in SSR or when window is not available
+      }
+    }
+
+    const trapTab = createTrapTab(el) as EventListener;
+    const target = listenOnDocument ? assertDocument() : el;
+
+    target.addEventListener('keydown', trapTab, true);
+
+    return () => target.removeEventListener('keydown', trapTab, true);
+  }, [ref, refreshOn, autoFocus, isEnabled, listenOnDocument]);
+}

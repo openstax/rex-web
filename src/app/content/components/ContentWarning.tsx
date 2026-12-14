@@ -5,7 +5,7 @@ import Button from '../../components/Button';
 import Modal from './Modal';
 import theme from '../../theme';
 import Cookies from 'js-cookie';
-import { useTrapTabNavigation } from '../../reactUtils';
+import { useFocusTrap } from '../../reactUtils';
 import { assertDocument } from '../../utils';
 import { hasOSWebData } from '../guards';
 import { tuple } from '../../utils';
@@ -39,7 +39,7 @@ function WarningDivWithTrap({
     []
   );
 
-  useTrapTabNavigation(ref);
+  useFocusTrap(ref);
 
   return (
     <div className="content-warning-div" tabIndex={-1} ref={ref}>

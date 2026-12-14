@@ -13,7 +13,7 @@ import { FocusEvent, HTMLElement, HTMLTextAreaElement } from '@openstax/types/li
 import React from 'react';
 import { useAnalyticsEvent } from '../../../../helpers/analytics';
 import { ButtonGroup } from '../../../components/Button';
-import { useOnEsc, useTrapTabNavigation } from '../../../reactUtils';
+import { useOnEsc, useFocusTrap } from '../../../reactUtils';
 import { MAIN_CONTENT_ID } from '../../../context/constants';
 import { assertDefined, assertDocument } from '../../../utils';
 import { useIntl } from 'react-intl';
@@ -262,7 +262,7 @@ function ActiveEditCard({
   // router the trap is in control. editingAnnotation is the re-attach dep so the trap re-scans
   // focusables when Save/Cancel appear.
   const trapActive = !isNewSelection;
-  useTrapTabNavigation(ref, editingAnnotation, undefined, trapActive);
+  useFocusTrap(ref, { refreshOn: editingAnnotation, isEnabled: trapActive });
 
   return (
     <div ref={ref} data-editing={trapActive ? 'true' : undefined}>
