@@ -49,7 +49,7 @@
   "i18n:error:boundary:action-btn-text": "OK",
   "i18n:error:boundary:heading": "Błąd",
   "i18n:error:boundary:sub-heading": "Ojoj, coś tu nie działa",
-  "i18n:error:session-expired:heading": "Twoja sesja wygasła.",
+  "i18n:auth:session-expired:heading": "Twoja sesja wygasła.",
   "i18n:footer:column1:contact-us": "Skontaktuj się z nami",
   "i18n:footer:column1:faqs": "FAQ",
   "i18n:footer:column1:help": "Pomoc",

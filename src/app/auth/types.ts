@@ -18,4 +18,5 @@ export type User = AccountsProfileUser | LaunchUser;
 export interface State {
   user: User | undefined;
   established: boolean;
+  sessionExpired: boolean;
 }

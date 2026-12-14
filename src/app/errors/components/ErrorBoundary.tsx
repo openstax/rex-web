@@ -8,7 +8,7 @@ import htmlMessage from '../../components/htmlMessage';
 import { H2 } from '../../components/Typography';
 import { AppState } from '../../types';
 import { recordError } from '../actions';
-import { getMessageIdStack, sessionExpired as sessionExpiredSelector } from '../selectors';
+import { getMessageIdStack } from '../selectors';
 import ErrorIdList from './ErrorIdList';
 import './ErrorBoundary.css';
 
@@ -16,7 +16,6 @@ interface Props {
   children: ReactNode;
   recordError: (error: Error) => void;
   stack: string[];
-  sessionExpired: boolean;
   handlePromiseRejection?: boolean;
 }
 
@@ -32,16 +31,21 @@ function BodyErrorText(props: React.HTMLAttributes<HTMLDivElement>) {
 const BodyWithLink = htmlMessage('i18n:error:boundary:body', BodyErrorText);
 
 // Error display component using hooks
-function ErrorDisplay({ headingId, children }: React.PropsWithChildren<{ headingId: string }>) {
+interface ErrorDisplayProps {
+  stack: string[];
+}
+
+function ErrorDisplay({ stack }: ErrorDisplayProps) {
   return (
     <React.Fragment>
       <div className="error-wrapper">
         <div className="heading-wrapper">
-          <FormattedMessage id={headingId}>
+          <FormattedMessage id='i18n:error:boundary:sub-heading'>
             {(msg) => <H2>{msg}</H2>}
           </FormattedMessage>
         </div>
-        {children}
+        <BodyWithLink values={{supportCenterLink}}/>
+        <ErrorIdList ids={stack} />
       </div>
       <Footer />
     </React.Fragment>
@@ -72,13 +76,7 @@ class ErrorBoundaryClass extends React.Component<Props, State> {
 
   public render() {
     if (this.state.error) {
-      return <ErrorDisplay headingId='i18n:error:boundary:sub-heading'>
-        <BodyWithLink values={{supportCenterLink}}/>
-        <ErrorIdList ids={this.props.stack} />
-      </ErrorDisplay>;
-    }
-    if (this.props.sessionExpired) {
-      return <ErrorDisplay headingId='i18n:error:session-expired:heading' />;
+      return <ErrorDisplay stack={this.props.stack} />;
     }
     return this.props.children;
   }
@@ -96,7 +94,6 @@ function ErrorBoundary({
 }: { children: ReactNode; handlePromiseRejection?: boolean }) {
   const dispatch = useDispatch();
   const stack = useSelector((state: AppState) => getMessageIdStack(state));
-  const sessionExpired = useSelector((state: AppState) => sessionExpiredSelector(state));
 
   const handleRecordError = (error: Error) => {
     dispatch(recordError(error));
@@ -106,7 +103,6 @@ function ErrorBoundary({
     <ErrorBoundaryClass
       recordError={handleRecordError}
       stack={stack}
-      sessionExpired={sessionExpired}
       handlePromiseRejection={handlePromiseRejection}
     >
       {children}

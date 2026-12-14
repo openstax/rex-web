@@ -1,6 +1,6 @@
 import Sentry from '../../../../helpers/Sentry';
 import { user as userSelector } from '../../../auth/selectors';
-import { UnauthenticatedError } from '../../../errors/applicationErrors';
+import { ApplicationError } from '../../../../helpers/applicationMessageError';
 import { assessmentsApiUrl as assessmentsApiUrlSelector } from '../../../environmentConfigs/selectors';
 import { ActionHookBody, AppServices, MiddlewareAPI } from '../../../types';
 import { book as bookSelector } from '../../selectors';
@@ -74,8 +74,8 @@ export const launchHookBody: ActionHookBody<typeof requestPracticeLaunch> = (ser
     if (isCurrentLaunch()) {
       services.dispatch(receivePracticeLaunchError({ sectionId: payload.sectionId }));
     }
-    // the app handles a session without valid credentials (see makeCatchError)
-    if (error instanceof UnauthenticatedError) {
+    // the app handles its own errors, eg. a session without valid credentials (see makeCatchError)
+    if (error instanceof ApplicationError) {
       throw error;
     }
     Sentry.captureException(error);

@@ -1,10 +1,7 @@
 import React from 'react';
 import renderer from 'react-test-renderer';
 import Sentry from '../../../helpers/Sentry';
-import createTestStore from '../../../test/createTestStore';
 import TestContainer from '../../../test/TestContainer';
-import { recordError } from '../actions';
-import { UnauthenticatedError } from '../applicationErrors';
 import { assertWindow } from '../../utils/browser-assertions';
 import ErrorBoundary from './ErrorBoundary';
 
@@ -46,37 +43,6 @@ describe('ErrorBoundary', () => {
       expect.stringMatching(/error occurred in the <Buggy> component/)
     );
     expect(Sentry.captureException).toHaveBeenCalled();
-
-    tree.unmount();
-  });
-
-  it('shows that the session expired when its credentials stop working', () => {
-    (Sentry.captureException as jest.Mock).mockClear();
-    const store = createTestStore();
-    store.dispatch(recordError(new UnauthenticatedError()));
-
-    const tree = renderer.create(<TestContainer store={store}>
-      <ErrorBoundary>test</ErrorBoundary>
-    </TestContainer>);
-
-    const rendered = JSON.stringify(tree.toJSON());
-    expect(rendered).toContain('Your session has expired.');
-    expect(rendered).not.toContain('glitch');
-    expect(rendered).not.toContain('"test"');
-    expect(Sentry.captureException).not.toHaveBeenCalled();
-
-    tree.unmount();
-  });
-
-  it('renders its children for other recorded errors', () => {
-    const store = createTestStore();
-    store.dispatch(recordError(new Error('shown in a dialog')));
-
-    const tree = renderer.create(<TestContainer store={store}>
-      <ErrorBoundary>test</ErrorBoundary>
-    </TestContainer>);
-
-    expect(tree.toJSON()).toEqual('test');
 
     tree.unmount();
   });

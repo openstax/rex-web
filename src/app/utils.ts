@@ -2,7 +2,7 @@ import React, { Ref } from 'react';
 import { getType } from 'typesafe-actions';
 import { ToastMesssageError } from '../helpers/applicationMessageError';
 import Sentry from '../helpers/Sentry';
-import { receiveLoggedOut } from './auth/actions';
+import { receiveUnauthenticated } from './auth/actions';
 import { recordError, showErrorDialog } from './errors/actions';
 import { ArchiveBookMissingError, BookNotFoundError, UnauthenticatedError } from './errors/applicationErrors';
 import { captureOpeningElement } from './content/utils/focusManager';
@@ -53,14 +53,7 @@ export const actionHook = <C extends AnyActionCreator>(actionCreator: C, body: A
 
 const makeCatchError = ({ dispatch, getState }: MiddlewareAPI) => (e: Error) => {
   if (e instanceof UnauthenticatedError) {
-    // a launch token is the session's only credential, so the session can't be logged out of, it expired:
-    // ErrorBoundary shows that. other sessions are logged out, so they can log in again.
-    // (auth/selectors can't be imported here, it would make a circular import with navigation/selectors)
-    if (getState().auth.user?.source === 'launch') {
-      dispatch(recordError(e));
-    } else {
-      dispatch(receiveLoggedOut());
-    }
+    dispatch(receiveUnauthenticated());
     return;
   } else if (e instanceof BookNotFoundError) {
     Sentry.captureException(e);
