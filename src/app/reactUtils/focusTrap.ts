@@ -26,11 +26,11 @@ interface TrapRegion {
 
 // Only the two ends of a region matter, so check candidates from each end and stop at the first
 // one that can take focus. This avoids a style lookup for every element on every Tab.
-function findRegion(container: HTMLElement): TrapRegion | null {
+function findEnds(container: HTMLElement): { first: HTMLElement; last: HTMLElement } | null {
   const candidates = Array.from(container.querySelectorAll<HTMLElement>(tabbableElementsSelector));
-  const firstIndex = candidates.findIndex(isTabbable);
+  const first = candidates.find(isTabbable);
 
-  if (firstIndex === -1) {
+  if (!first) {
     return null;
   }
 
@@ -39,7 +39,28 @@ function findRegion(container: HTMLElement): TrapRegion | null {
     lastIndex--;
   }
 
-  return { container, first: candidates[firstIndex], last: candidates[lastIndex] };
+  return { first, last: candidates[lastIndex] };
+}
+
+function findRegion(container: HTMLElement): TrapRegion | null {
+  const ends = findEnds(container);
+
+  return ends && { container, ...ends };
+}
+
+// A React Aria grid or tree is one tab stop. On Tab it moves focus to the collection's last
+// tabbable element, and on Shift+Tab to the collection itself, after this handler has run. The
+// browser's Tab then starts from there, not from the row that has focus now.
+const collectionSelector = '[role="grid"],[role="treegrid"]';
+
+function getTabOrigin(active: HTMLElement, shiftKey: boolean) {
+  const collection = active.closest<HTMLElement>(collectionSelector);
+
+  if (!collection) {
+    return { origin: active, collection: null };
+  }
+
+  return { origin: shiftKey ? collection : findEnds(collection)?.last ?? active, collection };
 }
 
 // Whether `a` comes before `b` in document order. An element comes before its descendants.
@@ -110,11 +131,16 @@ export function createTrapTab(...elements: HTMLElement[]) {
       return;
     }
 
-    const wrapTarget = getWrapTarget(regions, current, startEl, event.shiftKey);
+    const { origin, collection } = getTabOrigin(startEl, event.shiftKey);
+    const wrapTarget = getWrapTarget(regions, current, origin, event.shiftKey);
 
     if (wrapTarget) {
       wrapTarget.focus();
       event.preventDefault();
+      if (collection) {
+        // Keep the collection's own Tab handler from moving focus again.
+        event.stopPropagation();
+      }
       restoreSelection();
       return;
     }

@@ -2,6 +2,7 @@ import type { KeyboardEvent, HTMLElement } from '@openstax/types/lib.dom';
 import React from 'react';
 import ReactDOM from 'react-dom';
 import { act } from 'react-dom/test-utils';
+import { Tree, TreeItem, TreeItemContent } from 'react-aria-components';
 import renderer from 'react-test-renderer';
 import { runHooks } from '../../test/utils';
 import * as utils from '.';
@@ -745,7 +746,7 @@ describe('Tab stops in a trap', () => {
 
   const tab = (trap: ReturnType<typeof createTrapTab>, shiftKey = false) => {
     const preventDefault = jest.fn();
-    trap({ key: 'Tab', shiftKey, preventDefault } as unknown as KeyboardEvent);
+    trap({ key: 'Tab', shiftKey, preventDefault, stopPropagation: jest.fn() } as unknown as KeyboardEvent);
     return preventDefault;
   };
 
@@ -873,6 +874,21 @@ describe('Tab stops in a trap', () => {
       expect(preventDefault).toHaveBeenCalled();
     });
 
+    it('wraps Tab from a grid that has nothing tabbable in it, once focus is past the last tab stop', () => {
+      addButton(first);
+      const grid = doc.createElement('div');
+      grid.setAttribute('role', 'grid');
+      first.appendChild(grid);
+      const cell = addTarget(grid);
+      const trap = createTrapTab(first);
+
+      cell.focus();
+      const preventDefault = tab(trap);
+
+      expect(preventDefault).toHaveBeenCalled();
+      expect(doc.activeElement).toBe(first.querySelector('button'));
+    });
+
     it('wraps Shift+Tab from the container itself', () => {
       first.tabIndex = -1;
       addButton(first);
@@ -970,5 +986,93 @@ describe('useFocusTrap on the document', () => {
     act(() => {
       ReactDOM.unmountComponentAtNode(container);
     });
+  });
+});
+
+describe('a React Aria tree in a trap', () => {
+  const doc = assertDocument();
+  let container: HTMLElement;
+
+  const TrappedTree = ({ before, after }: { before?: boolean; after?: boolean }) => {
+    const ref = React.useRef<HTMLElement | null>(null);
+    utils.useFocusTrap(ref, { listenOnDocument: true });
+
+    return <div ref={ref as React.RefObject<HTMLDivElement>}>
+      {before && <button id='before' />}
+      <Tree aria-label='tree'>
+        <TreeItem id='one' textValue='One'>
+          <TreeItemContent><a href='#one' id='link-one'>One</a></TreeItemContent>
+        </TreeItem>
+        <TreeItem id='two' textValue='Two'>
+          <TreeItemContent><a href='#two' id='link-two'>Two</a></TreeItemContent>
+        </TreeItem>
+      </Tree>
+      {after && <button id='after' />}
+    </div>;
+  };
+
+  const render = (props: React.ComponentProps<typeof TrappedTree>) => {
+    act(() => { ReactDOM.render(<TrappedTree {...props} />, container); });
+    const row = container.querySelector<HTMLElement>('[role="row"]') as HTMLElement;
+    act(() => { row.focus(); });
+    return row;
+  };
+
+  const pressTab = (target: HTMLElement, shiftKey = false) => {
+    const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
+    act(() => { target.dispatchEvent(event); });
+    return event;
+  };
+
+  // React Aria calls CSS.escape when it moves focus, and jsdom does not define it.
+  beforeAll(() => {
+    (global as any).CSS = { escape: (value: string) => value };
+  });
+
+  afterAll(() => {
+    delete (global as any).CSS;
+  });
+
+  beforeEach(() => {
+    container = doc.createElement('div');
+    doc.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    ReactDOM.unmountComponentAtNode(container);
+  });
+
+  it('wraps Tab from the tree to the first tab stop, and the tree does not move focus again', () => {
+    const row = render({ before: true });
+
+    const event = pressTab(row);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(doc.activeElement).toBe(doc.getElementById('before'));
+  });
+
+  it('wraps Shift+Tab from the tree to the last tab stop when the tree is first', () => {
+    const row = render({ after: true });
+
+    const event = pressTab(row, true);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(doc.activeElement).toBe(doc.getElementById('after'));
+  });
+
+  it('leaves Tab to the browser when a tab stop follows the tree', () => {
+    const row = render({ before: true, after: true });
+
+    const event = pressTab(row);
+
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('leaves Shift+Tab to the browser when a tab stop precedes the tree', () => {
+    const row = render({ before: true });
+
+    const event = pressTab(row, true);
+
+    expect(event.defaultPrevented).toBe(false);
   });
 });
