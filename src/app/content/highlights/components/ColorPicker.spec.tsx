@@ -189,6 +189,24 @@ describe('ColorPicker', () => {
     rg?.focus();
   });
 
+  it('sends focus from outside to the selected color, but not from a color in the group', () => {
+    const {root} = renderToDom(
+      <TestContainer>
+        <ColorPicker color={highlightStyles[0].label} onChange={jest.fn()} onRemove={jest.fn()} />
+      </TestContainer>
+    );
+    const rg = root.querySelector('fieldset') as HTMLFieldSetElement;
+    const radio = root.querySelector(`input[name="${highlightStyles[0].label}"]`) as HTMLInputElement;
+
+    rg.focus();
+    expect(document?.activeElement).toBe(radio);
+
+    rg.focus();
+    radio.focus();
+    rg.focus();
+    expect(document?.activeElement).toBe(rg);
+  });
+
   it('calls remove when changing selection (multiple)', () => {
     const onChange = jest.fn();
 

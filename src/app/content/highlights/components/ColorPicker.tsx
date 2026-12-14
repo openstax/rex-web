@@ -5,7 +5,7 @@ import { match, not } from '../../../fpUtils';
 import { highlightStyles } from '../../constants';
 import { cardPadding } from '../constants';
 import ColorIndicator, { TrashButton } from './ColorIndicator';
-import { HTMLDivElement, HTMLInputElement } from '@openstax/types/lib.dom';
+import { HTMLDivElement, HTMLElement, HTMLInputElement } from '@openstax/types/lib.dom';
 /* CSS is imported in /index.tsx */
 
 interface SingleSelectProps {
@@ -99,7 +99,11 @@ const ColorPicker = ({className, ...props}: Props) => {
   );
   const color = (props as SingleSelectProps).color;
   const focusOnSelected = React.useCallback(
-    () => {
+    (event?: React.FocusEvent) => {
+      // Shift+Tab from a radio lands on the group. Redirecting then would send focus back to the radio.
+      if (event?.relatedTarget && ref.current?.contains(event.relatedTarget as HTMLElement)) {
+        return;
+      }
       if (color && document?.activeElement === ref.current) {
         ref.current?.querySelector<HTMLInputElement>(`input[name="${color}"]`)?.focus();
       }
@@ -108,7 +112,7 @@ const ColorPicker = ({className, ...props}: Props) => {
   );
   const hasOnRemove = 'onRemove' in props && props.onRemove;
 
-  React.useEffect(focusOnSelected, [focusOnSelected]);
+  React.useEffect(() => focusOnSelected(), [focusOnSelected]);
 
   return (
     <FSWrapper size={props.size}>
