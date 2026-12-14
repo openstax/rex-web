@@ -19,10 +19,9 @@ function ringAdd(arr: unknown[], a: number, b: number) {
 
 interface TrapRegion {
   container: HTMLElement;
-  // Tab stop candidates in document order. Candidates outside firstIndex..lastIndex may be hidden.
-  candidates: HTMLElement[];
-  firstIndex: number;
-  lastIndex: number;
+  // The region's first and last tab stops.
+  first: HTMLElement;
+  last: HTMLElement;
 }
 
 // Only the two ends of a region matter, so check candidates from each end and stop at the first
@@ -40,28 +39,32 @@ function findRegion(container: HTMLElement): TrapRegion | null {
     lastIndex--;
   }
 
-  return { container, candidates, firstIndex, lastIndex };
+  return { container, first: candidates[firstIndex], last: candidates[lastIndex] };
+}
+
+// Whether `a` comes before `b` in document order. An element comes before its descendants.
+function isBefore(a: HTMLElement, b: HTMLElement) {
+  // eslint-disable-next-line no-bitwise
+  return Boolean(a.compareDocumentPosition(b) & a.DOCUMENT_POSITION_FOLLOWING);
 }
 
 // The element to wrap to when Tab leaves one end of the current region, or null when the browser
-// can move focus on its own. Focus on something that is not a candidate counts as before the first.
+// can move focus on its own. Focus need not be on a tab stop (a tabindex="-1" element can be
+// focused by script), so it is placed by document position, the way the browser places it.
 function getWrapTarget(
   regions: TrapRegion[],
   current: TrapRegion,
   activeElement: HTMLElement,
   shiftKey: boolean
 ): HTMLElement | null {
-  const index = current.candidates.indexOf(activeElement);
   const position = regions.indexOf(current);
 
-  if (shiftKey && index <= current.firstIndex) {
-    const previous = regions[ringAdd(regions, position, -1)];
-    return previous.candidates[previous.lastIndex];
+  if (shiftKey && (activeElement === current.first || isBefore(activeElement, current.first))) {
+    return regions[ringAdd(regions, position, -1)].last;
   }
 
-  if (!shiftKey && index >= current.lastIndex) {
-    const next = regions[ringAdd(regions, position, 1)];
-    return next.candidates[next.firstIndex];
+  if (!shiftKey && (activeElement === current.last || isBefore(current.last, activeElement))) {
+    return regions[ringAdd(regions, position, 1)].first;
   }
 
   return null;
@@ -101,8 +104,7 @@ export function createTrapTab(...elements: HTMLElement[]) {
 
     // Focus has escaped the trap
     if (!current) {
-      const first = regions[0];
-      first.candidates[first.firstIndex].focus();
+      regions[0].first.focus();
       event.preventDefault();
       restoreSelection();
       return;
@@ -145,7 +147,11 @@ interface FocusTrapOptions {
   isEnabled?: boolean;
   /** Focus the first tabbable element on mount. For modals and overlays. */
   autoFocus?: boolean;
-  /** Re-attach the trap when this changes, for regions whose tab stops change (see EditCard). */
+  /**
+   * Re-run the trap's setup when this changes: when the element behind `ref` is replaced (see
+   * MediaModal), or to auto-focus again. The tab stops are found on every Tab, so a change to
+   * them needs no refresh.
+   */
   refreshOn?: unknown;
   /** Listen on the whole document, so Tab from outside the region moves focus into it. Defaults to the region. */
   listenOnDocument?: boolean;

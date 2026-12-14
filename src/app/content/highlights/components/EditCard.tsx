@@ -259,10 +259,9 @@ function ActiveEditCard({
   // Trap Tab within an existing highlight's edit form so focus cycles its controls. A new
   // selection's create form instead hands its boundaries to the highlight Tab-routing (see
   // CardWrapper), which moves focus out to the content; the data-editing marker below tells that
-  // router the trap is in control. editingAnnotation is the re-attach dep so the trap re-scans
-  // focusables when Save/Cancel appear.
+  // router the trap is in control.
   const trapActive = !isNewSelection;
-  useFocusTrap(ref, { refreshOn: editingAnnotation, isEnabled: trapActive });
+  useFocusTrap(ref, { isEnabled: trapActive });
 
   return (
     <div ref={ref} data-editing={trapActive ? 'true' : undefined}>

@@ -24,7 +24,7 @@ import { isWindow } from '../guards';
 import { assertDefined } from '../utils';
 
 // Re-export all focus-related utilities
-export { createTrapTab, useFocusTrap } from './focusTrap';
+export { useFocusTrap } from './focusTrap';
 
 export { disableContentTabbingHandler, useDisableContentTabbing } from './disableContentTabbing';
 

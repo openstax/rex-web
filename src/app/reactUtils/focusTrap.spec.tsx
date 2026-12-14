@@ -5,6 +5,7 @@ import { act } from 'react-dom/test-utils';
 import renderer from 'react-test-renderer';
 import { runHooks } from '../../test/utils';
 import * as utils from '.';
+import { createTrapTab } from './focusTrap';
 import { assertDocument, assertWindow } from '../utils';
 
 afterEach(() => {
@@ -361,7 +362,7 @@ describe('useFocusTrap', () => {
 });
 
 describe('createTrapTab', () => {
-  let trapTab: ReturnType<typeof utils.createTrapTab>;
+  let trapTab: ReturnType<typeof createTrapTab>;
   const htmlElement = assertDocument().createElement('div');
   const preventDefault = jest.fn();
   const d = assertDocument().createElement('div');
@@ -385,7 +386,7 @@ describe('createTrapTab', () => {
   beforeEach(() => {
     assertDocument().body.appendChild(htmlElement);
     preventDefault.mockClear();
-    trapTab = utils.createTrapTab(htmlElement);
+    trapTab = createTrapTab(htmlElement);
     // Capture the original activeElement descriptor to restore it later
     originalActiveElementDescriptor = Object.getOwnPropertyDescriptor(document, 'activeElement');
   });
@@ -438,13 +439,13 @@ describe('createTrapTab', () => {
     expect(preventDefault).toHaveBeenCalled();
   });
   it('returns noop when given no valid containers', () => {
-    const result = utils.createTrapTab({} as HTMLElement);
+    const result = createTrapTab({} as HTMLElement);
     expect(result({ key: 'Tab' } as KeyboardEvent)).toBeNull();
   });
   it('short circuits when no focusable elements', () => {
     const emptyEl = assertDocument().createElement('div');
 
-    trapTab = utils.createTrapTab(emptyEl);
+    trapTab = createTrapTab(emptyEl);
     trapTab({ key: 'Tab', shiftKey: true, preventDefault } as unknown as KeyboardEvent);
   });
   it('picks up dynamically added focusable elements', () => {
@@ -643,7 +644,7 @@ describe('createTrapTab', () => {
     });
 
     // Create a new trapTab to capture the initial selection
-    const newTrapTab = utils.createTrapTab(htmlElement);
+    const newTrapTab = createTrapTab(htmlElement);
 
     // Tab forward from the last element (should trigger restoration with null selection)
     Object.defineProperty(document, 'activeElement', { value: i, writable: false, configurable: true });
@@ -714,7 +715,7 @@ describe('createTrapTab', () => {
   it('returns noop handler when containers list is empty', () => {
     // When no valid containers are passed, createTrapTab should skip
     // calling assertWindow() and return a noop function immediately.
-    const result = utils.createTrapTab();
+    const result = createTrapTab();
 
     // Should return null when handler is called
     expect(result({ key: 'Tab' } as KeyboardEvent)).toBeNull();
@@ -725,7 +726,7 @@ describe('createTrapTab', () => {
     const nonFocusableDiv = assertDocument().createElement('div');
     emptyContainer.appendChild(nonFocusableDiv);
 
-    const emptyTrapTab = utils.createTrapTab(emptyContainer);
+    const emptyTrapTab = createTrapTab(emptyContainer);
 
     // Should not throw when there are no focusable elements
     expect(() => {
@@ -742,7 +743,7 @@ describe('Tab stops in a trap', () => {
   let first: HTMLElement;
   let second: HTMLElement;
 
-  const tab = (trap: ReturnType<typeof utils.createTrapTab>, shiftKey = false) => {
+  const tab = (trap: ReturnType<typeof createTrapTab>, shiftKey = false) => {
     const preventDefault = jest.fn();
     trap({ key: 'Tab', shiftKey, preventDefault } as unknown as KeyboardEvent);
     return preventDefault;
@@ -765,7 +766,7 @@ describe('Tab stops in a trap', () => {
     const a = addButton(first);
     const b = addButton(first);
     addButton(first, (el) => { el.style.display = 'none'; });
-    const trap = utils.createTrapTab(first);
+    const trap = createTrapTab(first);
 
     b.focus();
     const preventDefault = tab(trap);
@@ -778,7 +779,7 @@ describe('Tab stops in a trap', () => {
     const a = addButton(first);
     const b = addButton(first);
     addButton(first, (el) => { el.tabIndex = -1; });
-    const trap = utils.createTrapTab(first);
+    const trap = createTrapTab(first);
 
     b.focus();
     tab(trap);
@@ -790,7 +791,7 @@ describe('Tab stops in a trap', () => {
     addButton(first, (el) => { el.tabIndex = -1; });
     const a = addButton(first);
     const b = addButton(first);
-    const trap = utils.createTrapTab(first);
+    const trap = createTrapTab(first);
 
     a.focus();
     const preventDefault = tab(trap, true);
@@ -803,7 +804,7 @@ describe('Tab stops in a trap', () => {
     addButton(first);
     const middle = addButton(first);
     addButton(first);
-    const trap = utils.createTrapTab(first);
+    const trap = createTrapTab(first);
 
     middle.focus();
     const preventDefault = tab(trap);
@@ -812,10 +813,83 @@ describe('Tab stops in a trap', () => {
     expect(doc.activeElement).toBe(middle);
   });
 
+  describe('when focus is on an element that is not a tab stop', () => {
+    const addTarget = (parent: HTMLElement) => {
+      const target = doc.createElement('div');
+      target.tabIndex = -1;
+      parent.appendChild(target);
+      return target;
+    };
+
+    it('leaves Shift+Tab and Tab to the browser between the ends', () => {
+      addButton(first);
+      const target = addTarget(first);
+      addButton(first);
+      const trap = createTrapTab(first);
+
+      target.focus();
+
+      expect(tab(trap, true)).not.toHaveBeenCalled();
+      expect(tab(trap)).not.toHaveBeenCalled();
+      expect(doc.activeElement).toBe(target);
+    });
+
+    it('leaves Shift+Tab to the browser inside the first tab stop', () => {
+      const legend = doc.createElement('legend');
+      legend.tabIndex = 0;
+      first.appendChild(legend);
+      const target = addTarget(legend);
+      addButton(first);
+      const trap = createTrapTab(first);
+
+      target.focus();
+
+      expect(tab(trap, true)).not.toHaveBeenCalled();
+    });
+
+    it('wraps Shift+Tab from before the first tab stop', () => {
+      const target = addTarget(first);
+      addButton(first);
+      const last = addButton(first);
+      const trap = createTrapTab(first);
+
+      target.focus();
+      const preventDefault = tab(trap, true);
+
+      expect(doc.activeElement).toBe(last);
+      expect(preventDefault).toHaveBeenCalled();
+    });
+
+    it('wraps Tab from after the last tab stop', () => {
+      const firstButton = addButton(first);
+      addButton(first);
+      const target = addTarget(first);
+      const trap = createTrapTab(first);
+
+      target.focus();
+      const preventDefault = tab(trap);
+
+      expect(doc.activeElement).toBe(firstButton);
+      expect(preventDefault).toHaveBeenCalled();
+    });
+
+    it('wraps Shift+Tab from the container itself', () => {
+      first.tabIndex = -1;
+      addButton(first);
+      const last = addButton(first);
+      const trap = createTrapTab(first);
+
+      first.focus();
+      tab(trap, true);
+
+      expect(doc.activeElement).toBe(last);
+    });
+  });
+
   it('moves between containers in both directions', () => {
     const a = addButton(first);
     const b = addButton(second);
-    const trap = utils.createTrapTab(first, second);
+    const trap = createTrapTab(first, second);
 
     a.focus();
     tab(trap);
@@ -828,7 +902,7 @@ describe('Tab stops in a trap', () => {
   it('skips a container that has nothing tabbable', () => {
     const a = addButton(first);
     addButton(second, (el) => { el.setAttribute('disabled', ''); });
-    const trap = utils.createTrapTab(first, second);
+    const trap = createTrapTab(first, second);
 
     a.focus();
     tab(trap);
@@ -840,7 +914,7 @@ describe('Tab stops in a trap', () => {
     addButton(first, (el) => { el.style.visibility = 'hidden'; });
     const outside = addButton(doc.body);
     outside.focus();
-    const trap = utils.createTrapTab(first);
+    const trap = createTrapTab(first);
 
     const preventDefault = tab(trap);
 
