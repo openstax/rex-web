@@ -53,6 +53,19 @@ describe('useModalFocusManagement', () => {
     expect(assertDocument().activeElement).toBe(opener);
   });
 
+  it('returns focus to the opener when a modal that stays mounted unmounts while open', () => {
+    render(false);
+    captureOpener();
+
+    render(true);
+    expect(assertDocument().activeElement).toBe(container.querySelector('button'));
+
+    act(() => { ReactDOM.unmountComponentAtNode(container); });
+
+    expect(assertDocument().activeElement).toBe(opener);
+    expect(getOpeningElement('hook-test')).toBeNull();
+  });
+
   it('leaves focus alone when nothing recorded an opener', () => {
     render(true);
     const closeButton = container.querySelector('button');

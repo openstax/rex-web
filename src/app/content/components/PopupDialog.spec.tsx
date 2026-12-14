@@ -77,7 +77,8 @@ describe('PopupDialog', () => {
     const closeButton = byTestId('close-test-popup');
     const heading = assertDocument().getElementById('modal-title') as HTMLElement;
 
-    expect(closeButton.compareDocumentPosition(heading) & 4).toBeTruthy();
+    // eslint-disable-next-line no-bitwise
+    expect(closeButton.compareDocumentPosition(heading) & closeButton.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('labels the close button and passes the analytics label and class name on', () => {
@@ -117,8 +118,8 @@ describe('PopupDialog', () => {
     expect(assertDocument().activeElement).toBe(byTestId('close-test-popup'));
   });
 
-  it('can focus the dialog instead of the close button', () => {
-    render({ initialFocus: 'dialog' });
+  it('can focus the panel instead of the close button', () => {
+    render({ initialFocus: 'panel' });
 
     expect(assertDocument().activeElement).toBe(byTestId('test-popup-wrapper'));
   });
@@ -138,7 +139,7 @@ describe('PopupDialog', () => {
     opener.remove();
   });
 
-  it('gives a body function the dialog element', () => {
+  it('gives a body function the panel element', () => {
     let dialogRef: React.RefObject<HTMLElement> | undefined;
 
     render({}, (popUpRef) => {

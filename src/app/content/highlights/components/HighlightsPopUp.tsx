@@ -84,7 +84,6 @@ interface Props {
   myHighlightsOpen: boolean;
   closeMyHighlights: () => void;
   user?: User;
-  loggedOut: boolean;
 }
 
 const HighlightsPopUp = ({ closeMyHighlights, user }: Omit<Props, 'myHighlightsOpen'>) => {
@@ -123,7 +122,6 @@ function MaybeHighlightsPopUp({myHighlightsOpen, ...props}: Props) {
 
 export default connect(
   (state: AppState) => ({
-    loggedOut: authSelect.loggedOut(state),
     myHighlightsOpen: selectors.myHighlightsOpen(state),
     user: authSelect.user(state),
   }),

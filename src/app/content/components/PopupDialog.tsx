@@ -12,19 +12,22 @@ export type PopupCloseMethod = 'button' | 'esc' | 'overlay';
 interface PopupDialogProps {
   /** Names the element that opened the popup, so focus can return to it (see `captureOpeningElement`). */
   modalId: string;
-  /** Message ids for the heading and the close button's label. */
+  /** Message id of the heading. The heading is the dialog's accessible name. */
   heading: string;
+  /** Message id of the close button's accessible label. */
   closeLabel: string;
   closeAnalyticsLabel: string;
   closeTestId: string;
+  /** Test id of the panel. */
   testId: string;
+  /** Stacking order of the overlay behind the popup. The panel's own z-index is set by its styles. */
   zIndex: number;
   className?: string;
-  /** What has focus when the popup opens. */
-  initialFocus?: 'closeButton' | 'dialog';
+  /** What has focus when the popup opens: the close button, or the panel that holds the content. */
+  initialFocus?: 'closeButton' | 'panel';
   /** Called when the user closes the popup. The caller decides whether it really closes. */
   onClose: (method: PopupCloseMethod) => void;
-  /** The body. A function receives the dialog element, for children that scroll it. */
+  /** The body. A function receives the panel element, for children that scroll it. */
   children: React.ReactNode | ((popUpRef: React.RefObject<HTMLElement>) => React.ReactNode);
 }
 
