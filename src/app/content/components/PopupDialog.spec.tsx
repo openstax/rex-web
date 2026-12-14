@@ -140,14 +140,14 @@ describe('PopupDialog', () => {
   });
 
   it('gives a body function the panel element', () => {
-    let dialogRef: React.RefObject<HTMLElement> | undefined;
+    let panelRef: React.RefObject<HTMLElement> | undefined;
 
     render({}, (popUpRef) => {
-      dialogRef = popUpRef;
+      panelRef = popUpRef;
       return <p data-testid='body'>body</p>;
     });
 
     expect(byTestId('body')).not.toBeNull();
-    expect(dialogRef?.current).toBe(byTestId('test-popup-wrapper'));
+    expect(panelRef?.current).toBe(byTestId('test-popup-wrapper'));
   });
 });

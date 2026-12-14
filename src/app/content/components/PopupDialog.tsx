@@ -16,12 +16,15 @@ interface PopupDialogProps {
   heading: string;
   /** Message id of the close button's accessible label. */
   closeLabel: string;
+  /** Analytics label sent when the close button is clicked. */
   closeAnalyticsLabel: string;
+  /** Test id of the close button. */
   closeTestId: string;
   /** Test id of the panel. */
   testId: string;
   /** Stacking order of the overlay behind the popup. The panel's own z-index is set by its styles. */
   zIndex: number;
+  /** Extra class for the panel. */
   className?: string;
   /** What has focus when the popup opens: the close button, or the panel that holds the content. */
   initialFocus?: 'closeButton' | 'panel';
