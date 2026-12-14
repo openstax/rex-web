@@ -100,7 +100,8 @@ const ColorPicker = ({className, ...props}: Props) => {
   const color = (props as SingleSelectProps).color;
   const focusOnSelected = React.useCallback(
     (event?: React.FocusEvent) => {
-      // Shift+Tab from a radio lands on the group. Redirecting then would send focus back to the radio.
+      // Shift+Tab from a radio lands on the group. Redirecting then would send focus back to the radio,
+      // so Shift+Tab stops once on the group before moving on.
       if (event?.relatedTarget && ref.current?.contains(event.relatedTarget as HTMLElement)) {
         return;
       }
