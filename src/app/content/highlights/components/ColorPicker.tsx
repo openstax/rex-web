@@ -88,12 +88,18 @@ const ColorPicker = ({className, ...props}: Props) => {
       const activeElement = document?.activeElement as HTMLInputElement;
       const inputs = Array.from(assertedRef.current.querySelectorAll('input'));
       const idx = inputs.indexOf(activeElement);
-      const destIdx = nextIdx(idx, inputs.length, event.key as NavKeys);
-      const el = inputs[destIdx];
+      const isOnGroup = idx === -1;
+      // From the group itself, keys act from the checked color (or the first). Space and Enter only
+      // move focus into the group, so they cannot remove the selected color.
+      const fromIdx = isOnGroup ? Math.max(inputs.findIndex((input) => input.checked), 0) : idx;
+      const onlyFocus = isOnGroup && (event.key === ' ' || event.key === 'Enter');
+      const el = inputs[nextIdx(fromIdx, inputs.length, event.key as NavKeys)];
 
       event.preventDefault();
       el.focus();
-      el.click();
+      if (!onlyFocus) {
+        el.click();
+      }
     },
     []
   );

@@ -207,6 +207,55 @@ describe('ColorPicker', () => {
     expect(document?.activeElement).toBe(rg);
   });
 
+  describe('when the group itself has focus', () => {
+    const renderOnGroup = (color?: typeof highlightStyles[number]['label']) => {
+      const onChange = jest.fn();
+      const onRemove = jest.fn();
+      const {root} = renderToDom(
+        <TestContainer>
+          <ColorPicker color={color} onChange={onChange} onRemove={onRemove} />
+        </TestContainer>
+      );
+      const rg = root.querySelector('fieldset') as HTMLFieldSetElement;
+      const inputs = Array.from(rg.querySelectorAll('input'));
+
+      // Focus arriving from a color in the group stays on the group.
+      inputs[0].focus();
+      rg.focus();
+
+      return { rg, inputs, onChange, onRemove };
+    };
+
+    it.each([' ', 'Enter'])('moves focus to the selected color on %p without removing it', (key) => {
+      const { rg, inputs, onChange, onRemove } = renderOnGroup(highlightStyles[2].label);
+      expect(assertDocument().activeElement).toBe(rg);
+
+      dispatchKeyDownEvent({ element: rg as HTMLElement, key });
+
+      expect(assertDocument().activeElement).toBe(inputs[2]);
+      expect(onRemove).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('moves focus to the first color on Space when no color is selected', () => {
+      const { rg, inputs, onChange } = renderOnGroup();
+
+      dispatchKeyDownEvent({ element: rg as HTMLElement, key: ' ' });
+
+      expect(assertDocument().activeElement).toBe(inputs[0]);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('moves the arrow keys from the selected color', () => {
+      const { rg, inputs, onChange } = renderOnGroup(highlightStyles[2].label);
+
+      dispatchKeyDownEvent({ element: rg as HTMLElement, key: 'ArrowRight' });
+
+      expect(assertDocument().activeElement).toBe(inputs[3]);
+      expect(onChange).toHaveBeenCalledWith(highlightStyles[3].label);
+    });
+  });
+
   it('calls remove when changing selection (multiple)', () => {
     const onChange = jest.fn();
 

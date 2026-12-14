@@ -878,6 +878,7 @@ describe('Tab stops in a trap', () => {
       addButton(first);
       const grid = doc.createElement('div');
       grid.setAttribute('role', 'grid');
+      grid.setAttribute('data-rac', '');
       first.appendChild(grid);
       const cell = addTarget(grid);
       const trap = createTrapTab(first);
@@ -887,6 +888,21 @@ describe('Tab stops in a trap', () => {
 
       expect(preventDefault).toHaveBeenCalled();
       expect(doc.activeElement).toBe(first.querySelector('button'));
+    });
+
+    it('leaves Tab to the browser between two buttons in a grid that is not React Aria\'s', () => {
+      const grid = doc.createElement('div');
+      grid.setAttribute('role', 'grid');
+      first.appendChild(grid);
+      const a = addButton(grid);
+      addButton(grid);
+      const trap = createTrapTab(first);
+
+      a.focus();
+      const preventDefault = tab(trap);
+
+      expect(preventDefault).not.toHaveBeenCalled();
+      expect(doc.activeElement).toBe(a);
     });
 
     it('wraps Shift+Tab from the container itself', () => {

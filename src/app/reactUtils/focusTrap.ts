@@ -50,8 +50,9 @@ function findRegion(container: HTMLElement): TrapRegion | null {
 
 // A React Aria grid or tree is one tab stop. On Tab it moves focus to the collection's last
 // tabbable element, and on Shift+Tab to the collection itself, after this handler has run. The
-// browser's Tab then starts from there, not from the row that has focus now.
-const collectionSelector = '[role="grid"],[role="treegrid"]';
+// browser's Tab then starts from there, not from the row that has focus now. React Aria marks its
+// elements with data-rac. A plain grid has no such handler, so its focus is left where it is.
+const collectionSelector = '[data-rac][role="grid"],[data-rac][role="treegrid"]';
 
 function getTabOrigin(active: HTMLElement, shiftKey: boolean) {
   const collection = active.closest<HTMLElement>(collectionSelector);
