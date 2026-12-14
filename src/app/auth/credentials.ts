@@ -43,7 +43,7 @@ const tokenStorage = {
 };
 
 // Empty and invalid tokens, and tokens without a subject, are no token. An expired token is still the session's
-// token: its session expired (see makeCatchError), rather than falling back to the cookie.
+// token: its session expired (see auth/hooks/receiveUnauthenticated), rather than falling back to the cookie.
 const readToken = (tokenString: string | null): LaunchToken | undefined => {
   const tokenData = tokenString ? decodeToken(tokenString) : undefined;
   return tokenString && tokenData && hasSubject(tokenData)

@@ -7,6 +7,7 @@ import Notifications from '../../notifications/components/Notifications';
 import { AppState } from '../../types';
 import HighlightsPopUp from '../highlights/components/HighlightsPopUp';
 import KeyboardShortcutsPopup from '../keyboardShortcuts/components/KeyboardShortcutsPopup';
+import OpenKeyboardShortcutsLink from '../keyboardShortcuts/components/OpenKeyboardShortcutsLink';
 import PracticeQuestionsPopup from '../practiceQuestions/components/PracticeQuestionsPopup';
 import { mobileToolbarOpen } from '../search/selectors';
 import { book as bookSelector } from '../selectors';
@@ -106,7 +107,7 @@ function Content() {
                 <ContentPane>
                   <GatedContent />
                   <Attribution />
-                  <Footer />
+                  <Footer helpLinks={[<OpenKeyboardShortcutsLink key='keyboard-shortcuts' />]} />
                 </ContentPane>
               </Wrapper>
             </div>

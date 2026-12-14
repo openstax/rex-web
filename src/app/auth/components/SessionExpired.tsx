@@ -6,6 +6,7 @@ import Footer from '../../components/Footer';
 import { H1 } from '../../components/Typography';
 import { setHead } from '../../head/actions';
 import { initialState as headInitialState } from '../../head/reducer';
+import { title as headTitleSelector } from '../../head/selectors';
 import { sessionExpired as sessionExpiredSelector } from '../selectors';
 import './SessionExpired.css';
 
@@ -13,11 +14,17 @@ import './SessionExpired.css';
 const SessionExpiredPage = () => {
   const dispatch = useDispatch();
   const heading = useIntl().formatMessage({ id: 'i18n:auth:session-expired:heading' });
+  const title = `OpenStax - ${heading}`;
+  const headTitle = useSelector(headTitleSelector);
   const mainRef = React.useRef<HTMLElement>(null);
 
+  // route hooks keep running behind this page (eg. on back and forward) and set their pages' heads, so this
+  // sets the head again whenever its title changes
   React.useEffect(() => {
-    dispatch(setHead({ ...headInitialState, title: `OpenStax - ${heading}` }));
-  }, [dispatch, heading]);
+    if (headTitle !== title) {
+      dispatch(setHead({ ...headInitialState, title }));
+    }
+  }, [dispatch, headTitle, title]);
 
   React.useEffect(() => {
     mainRef.current?.querySelector<HTMLElement>('h1')?.focus();

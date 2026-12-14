@@ -618,16 +618,6 @@ Array [
                   System Status
                 </a>
               </li>
-              <li>
-                <button
-                  className="footer-button"
-                  data-testid="shortcut-link"
-                  onClick={[Function]}
-                  type="button"
-                >
-                  Keyboard Shortcuts
-                </button>
-              </li>
             </menu>
           </div>
           <div

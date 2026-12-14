@@ -1,9 +1,7 @@
 import React from 'react';
 import { FormattedMessage } from 'react-intl';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import classNames from 'classnames';
-import { useAnalyticsEvent } from '../../../helpers/analytics';
-import { openKeyboardShortcutsMenu as openKeyboardShortcutsMenuAction } from '../../content/keyboardShortcuts/actions';
 import htmlMessage from '../../components/htmlMessage';
 import { isVerticalNavOpenConnector } from '../../content/components/utils/sidebar';
 import { State } from '../../content/types';
@@ -95,33 +93,10 @@ function LinkList({ children }: React.PropsWithChildren<{}>) {
   );
 }
 
-const OpenKeyboardShortcutsLink = () => {
-  const dispatch = useDispatch();
-  const trackOpenCloseKS = useAnalyticsEvent('openCloseKeyboardShortcuts');
+// links that only work on some pages, eg. one that opens a popup the page renders, are passed in by that page
+type FooterLinks = { helpLinks?: React.ReactNode[] };
 
-  const openKeyboardShortcutsMenu = () => {
-    captureOpeningElement('keyboardshortcuts');
-    dispatch(openKeyboardShortcutsMenuAction());
-    trackOpenCloseKS();
-  };
-
-  return (
-    <FormattedMessage id='i18n:a11y:keyboard-shortcuts:heading'>
-      {(txt) => (
-        <button
-          className="footer-button"
-          type="button"
-          onClick={openKeyboardShortcutsMenu}
-          data-testid="shortcut-link"
-        >
-          {txt}
-        </button>
-      )}
-    </FormattedMessage>
-  );
-};
-
-const Column1 = () => (
+const Column1 = ({ helpLinks = [] }: FooterLinks) => (
   <div className="footer-column footer-column-1">
     <ColumnHeadingMessage id='i18n:footer:column1:help' />
     <LinkList>
@@ -139,7 +114,7 @@ const Column1 = () => (
         target='_blank'
         rel='noopener'
       />
-      <OpenKeyboardShortcutsLink />
+      {helpLinks}
     </LinkList>
   </div>
 );
@@ -190,7 +165,8 @@ function getValues() {
 
 const NormalFooter = ({
   isVerticalNavOpen,
-}: {
+  helpLinks,
+}: FooterLinks & {
   isVerticalNavOpen: State['tocOpen'];
 }) => (
   <footer
@@ -206,7 +182,7 @@ const NormalFooter = ({
             <BareMessage id='i18n:footer:heading' />
           </h2>
           <Mission />
-          <Column1 />
+          <Column1 helpLinks={helpLinks} />
           <Column2 />
           <Column3 />
         </div>
@@ -299,13 +275,14 @@ const PortalFooter = ({
 
 const Footer = ({
   isVerticalNavOpen,
-}: {
+  helpLinks,
+}: FooterLinks & {
   isVerticalNavOpen: State['tocOpen'];
 }) => {
   const params = useSelector(selectNavigation.params);
   return (
     !guards.isPortaled(params)
-      ? <NormalFooter isVerticalNavOpen={isVerticalNavOpen} />
+      ? <NormalFooter isVerticalNavOpen={isVerticalNavOpen} helpLinks={helpLinks} />
       : <PortalFooter portalName={params.portalName} isVerticalNavOpen={isVerticalNavOpen} />
   );
 };

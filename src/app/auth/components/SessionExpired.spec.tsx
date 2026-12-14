@@ -2,6 +2,8 @@ import React from 'react';
 import renderer from 'react-test-renderer';
 import createTestStore from '../../../test/createTestStore';
 import TestContainer from '../../../test/TestContainer';
+import { setHead } from '../../head/actions';
+import { initialState as headInitialState } from '../../head/reducer';
 import { title } from '../../head/selectors';
 import { Store } from '../../types';
 import { receiveSessionExpired } from '../actions';
@@ -47,5 +49,16 @@ describe('SessionExpiredGate', () => {
     expect(component.root.findByType('h1').props.tabIndex).toBe(-1);
     expect(title(store.getState())).toBe('OpenStax - Your session has expired.');
     expect(heading.focus).toHaveBeenCalled();
+  });
+
+  it('names the page again when a route sets another head behind it', () => {
+    store.dispatch(receiveSessionExpired());
+    render();
+
+    renderer.act(() => {
+      store.dispatch(setHead({ ...headInitialState, title: 'a book page' }));
+    });
+
+    expect(title(store.getState())).toBe('OpenStax - Your session has expired.');
   });
 });
