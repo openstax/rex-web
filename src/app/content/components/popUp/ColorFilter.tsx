@@ -5,7 +5,7 @@ import { FormattedMessage } from 'react-intl';
 import classNames from 'classnames';
 import AllOrNone from '../../../components/AllOrNone';
 import Checkbox from '../../../components/Checkbox';
-import { useTrapTabNavigation } from '../../../reactUtils/focusUtils';
+import { useFocusTrap } from '../../../reactUtils';
 import { highlightStyles } from '../../constants';
 import ColorIndicator from '../../highlights/components/ColorIndicator';
 import { FiltersChange } from './types';
@@ -37,7 +37,7 @@ const ColorFilter = ({
   id,
 }: ColorFilterProps) => {
   const ref = React.useRef<HTMLElement>(null);
-  useTrapTabNavigation(ref);
+  useFocusTrap(ref);
 
   const setSelectedColors = (change: FiltersChange<HighlightColorEnum>) => {
     updateSummaryFilters(change);

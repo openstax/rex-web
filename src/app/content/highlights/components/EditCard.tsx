@@ -13,7 +13,7 @@ import { FocusEvent, HTMLElement, HTMLTextAreaElement } from '@openstax/types/li
 import React from 'react';
 import { useAnalyticsEvent } from '../../../../helpers/analytics';
 import { ButtonGroup } from '../../../components/Button';
-import { useOnEsc, useTrapTabNavigation } from '../../../reactUtils';
+import { useOnEsc, useFocusTrap } from '../../../reactUtils';
 import { MAIN_CONTENT_ID } from '../../../context/constants';
 import { assertDefined, assertDocument } from '../../../utils';
 import { useIntl } from 'react-intl';
@@ -259,10 +259,9 @@ function ActiveEditCard({
   // Trap Tab within an existing highlight's edit form so focus cycles its controls. A new
   // selection's create form instead hands its boundaries to the highlight Tab-routing (see
   // CardWrapper), which moves focus out to the content; the data-editing marker below tells that
-  // router the trap is in control. editingAnnotation is the re-attach dep so the trap re-scans
-  // focusables when Save/Cancel appear.
+  // router the trap is in control.
   const trapActive = !isNewSelection;
-  useTrapTabNavigation(ref, editingAnnotation, undefined, trapActive);
+  useFocusTrap(ref, { isEnabled: trapActive });
 
   return (
     <div ref={ref} data-editing={trapActive ? 'true' : undefined}>

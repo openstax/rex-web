@@ -6,7 +6,7 @@ import omitBy from 'lodash/fp/omitBy';
 import React, { ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import classNames from 'classnames';
-import { useFocusLost, useTrapTabNavigation, focusableItemQuery } from '../reactUtils';
+import { useFocusLost, useFocusTrap, getTabbables } from '../reactUtils';
 import { useOnEsc } from '../reactUtils';
 import { mergeRefs, preventDefault } from '../utils';
 import './Dropdown.css';
@@ -172,12 +172,12 @@ const TabTransparentDropdown = React.forwardRef<HTMLElement, React.PropsWithChil
 function TrappingDropdownList(props: React.MenuHTMLAttributes<HTMLMenuElement>) {
   const ref = React.useRef<HTMLMenuElement>(null);
 
-  useTrapTabNavigation(ref);
+  useFocusTrap(ref);
 
   React.useEffect(
     () => {
       if (ref.current?.querySelector) {
-        ref.current?.querySelector<HTMLElement>(focusableItemQuery)?.focus();
+        getTabbables(ref.current)[0]?.focus();
       }
     },
     []

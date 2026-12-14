@@ -1,6 +1,6 @@
 import { HTMLElement } from '@openstax/types/lib.dom';
 import React from 'react';
-import { useOnEsc, useTrapTabNavigation } from '../../reactUtils';
+import { useOnEsc, useFocusTrap } from '../../reactUtils';
 import { useModalFocusManagement } from './useModalFocusManagement';
 
 interface UseModalBehaviorOptions {
@@ -21,7 +21,7 @@ export const useModalBehavior = ({ modalId, onEsc, initialFocus = 'closeButton' 
   const { closeButtonRef } = useModalFocusManagement({ modalId });
 
   useOnEsc(true, onEsc);
-  useTrapTabNavigation(modalRef);
+  useFocusTrap(modalRef);
 
   React.useEffect(() => {
     if (initialFocus === 'dialog') {

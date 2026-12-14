@@ -2,98 +2,63 @@ import type { HTMLElement } from '@openstax/types/lib.dom';
 import { assertDocument } from '../utils';
 import * as utils from './tabbable';
 
-describe('focusableItemQuery', () => {
-  it('is a valid CSS selector', () => {
-    const div = assertDocument().createElement('div');
+describe('getTabbables', () => {
+  let root: HTMLElement;
 
-    // Add various focusable elements
-    const btn = assertDocument().createElement('button');
-    const input = assertDocument().createElement('input');
-    const link = assertDocument().createElement('a');
-    link.href = 'https://example.com';
-    const select = assertDocument().createElement('select');
-    const textarea = assertDocument().createElement('textarea');
-
-    div.appendChild(btn);
-    div.appendChild(input);
-    div.appendChild(link);
-    div.appendChild(select);
-    div.appendChild(textarea);
-
-    const focusable = Array.from(div.querySelectorAll(utils.focusableItemQuery))
-      .filter((el: any) => !el.disabled && el.tabIndex !== -1);
-
-    expect(focusable.length).toBe(5);
-    expect(focusable).toContain(btn);
-    expect(focusable).toContain(input);
-    expect(focusable).toContain(link);
-    expect(focusable).toContain(select);
-    expect(focusable).toContain(textarea);
+  beforeEach(() => {
+    root = assertDocument().createElement('div');
+    assertDocument().body.appendChild(root);
   });
 
-  it('excludes disabled elements', () => {
-    const div = assertDocument().createElement('div');
+  afterEach(() => root.remove());
 
-    const btn = assertDocument().createElement('button');
-    const disabledBtn = assertDocument().createElement('button');
-    disabledBtn.disabled = true;
+  const append = <T extends HTMLElement>(el: T) => {
+    root.appendChild(el);
+    return el;
+  };
 
-    div.appendChild(btn);
-    div.appendChild(disabledBtn);
+  it('returns controls and elements with a non-negative tabindex, in document order', () => {
+    const button = append(assertDocument().createElement('button'));
+    const link = append(assertDocument().createElement('a'));
+    link.setAttribute('href', '#somewhere');
+    const span = append(assertDocument().createElement('span'));
+    span.tabIndex = 0;
+    const input = append(assertDocument().createElement('input'));
 
-    const focusable = Array.from(div.querySelectorAll(utils.focusableItemQuery))
-      .filter((el: any) => !el.disabled && el.tabIndex !== -1);
+    expect(utils.getTabbables(root)).toEqual([button, link, span, input]);
+  });
 
-    expect(focusable.length).toBe(1);
-    expect(focusable).toContain(btn);
-    expect(focusable).not.toContain(disabledBtn);
+  it('skips disabled controls and elements with tabindex -1', () => {
+    const button = append(assertDocument().createElement('button'));
+    append(assertDocument().createElement('button')).disabled = true;
+    append(assertDocument().createElement('button')).tabIndex = -1;
+    append(assertDocument().createElement('span')).tabIndex = -1;
+
+    expect(utils.getTabbables(root)).toEqual([button]);
+  });
+
+  it('skips elements that match the selector but cannot take focus', () => {
+    const button = append(assertDocument().createElement('button'));
+    append(assertDocument().createElement('ol'));
+    append(assertDocument().createElement('details'));
+    const hidden = append(assertDocument().createElement('button'));
+    hidden.style.display = 'none';
+    append(assertDocument().createElement('input')).type = 'hidden';
+
+    expect(utils.getTabbables(root)).toEqual([button]);
   });
 
   it('includes iframes unless their tabindex is -1', () => {
-    const div = assertDocument().createElement('div');
+    const frame = append(assertDocument().createElement('iframe'));
+    append(assertDocument().createElement('iframe')).tabIndex = -1;
 
-    const frame = assertDocument().createElement('iframe');
-    const notTabbableFrame = assertDocument().createElement('iframe');
-    notTabbableFrame.tabIndex = -1;
-
-    div.appendChild(frame);
-    div.appendChild(notTabbableFrame);
-
-    const focusable = Array.from(div.querySelectorAll(utils.focusableItemQuery));
-
-    expect(focusable).toEqual([frame]);
+    expect(utils.getTabbables(root)).toEqual([frame]);
   });
 
-  it('excludes tabindex=-1 elements', () => {
-    const div = assertDocument().createElement('div');
+  it('does not include the container itself', () => {
+    root.tabIndex = 0;
 
-    const btn = assertDocument().createElement('button');
-    const notTabbableBtn = assertDocument().createElement('button');
-    notTabbableBtn.tabIndex = -1;
-
-    div.appendChild(btn);
-    div.appendChild(notTabbableBtn);
-
-    const focusable = Array.from(div.querySelectorAll(utils.focusableItemQuery))
-      .filter((el: any) => el.tabIndex !== -1);
-
-    expect(focusable.length).toBe(1);
-    expect(focusable).toContain(btn);
-    expect(focusable).not.toContain(notTabbableBtn);
-  });
-
-  it('includes tabindex >= 0 elements', () => {
-    const div = assertDocument().createElement('div');
-
-    const span = assertDocument().createElement('span');
-    span.tabIndex = 0;
-
-    div.appendChild(span);
-
-    const focusable = div.querySelectorAll(utils.focusableItemQuery);
-
-    expect(focusable.length).toBe(1);
-    expect(Array.from(focusable)).toContain(span);
+    expect(utils.getTabbables(root)).toEqual([]);
   });
 });
 

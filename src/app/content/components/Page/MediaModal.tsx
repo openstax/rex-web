@@ -2,7 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 import ScrollLock from '../../../components/ScrollLock';
 import { HTMLButtonElement, HTMLDivElement } from '@openstax/types/lib.dom';
-import { useTrapTabNavigation } from '../../../reactUtils';
+import { useFocusTrap } from '../../../reactUtils';
 import theme from '../../../theme';
 import './MediaModal.css';
 
@@ -36,7 +36,7 @@ function MediaModal({ isOpen, onClose, children }: MediaModalProps) {
     }
   }, [isOpen]);
 
-  useTrapTabNavigation(wrapperRef, isOpen);
+  useFocusTrap(wrapperRef, { refreshOn: isOpen });
 
   if (!isOpen) return null;
 

@@ -5,7 +5,7 @@ import { match, not } from '../../../fpUtils';
 import { highlightStyles } from '../../constants';
 import { cardPadding } from '../constants';
 import ColorIndicator, { TrashButton } from './ColorIndicator';
-import { HTMLDivElement, HTMLInputElement } from '@openstax/types/lib.dom';
+import { HTMLDivElement, HTMLElement, HTMLInputElement } from '@openstax/types/lib.dom';
 /* CSS is imported in /index.tsx */
 
 interface SingleSelectProps {
@@ -88,18 +88,29 @@ const ColorPicker = ({className, ...props}: Props) => {
       const activeElement = document?.activeElement as HTMLInputElement;
       const inputs = Array.from(assertedRef.current.querySelectorAll('input'));
       const idx = inputs.indexOf(activeElement);
-      const destIdx = nextIdx(idx, inputs.length, event.key as NavKeys);
-      const el = inputs[destIdx];
+      const isOnGroup = idx === -1;
+      // From the group itself, keys act from the checked color (or the first). Space and Enter only
+      // move focus into the group, so they cannot remove the selected color.
+      const fromIdx = isOnGroup ? Math.max(inputs.findIndex((input) => input.checked), 0) : idx;
+      const onlyFocus = isOnGroup && (event.key === ' ' || event.key === 'Enter');
+      const el = inputs[nextIdx(fromIdx, inputs.length, event.key as NavKeys)];
 
       event.preventDefault();
       el.focus();
-      el.click();
+      if (!onlyFocus) {
+        el.click();
+      }
     },
     []
   );
   const color = (props as SingleSelectProps).color;
   const focusOnSelected = React.useCallback(
-    () => {
+    (event?: React.FocusEvent) => {
+      // Shift+Tab from a radio lands on the group. Redirecting then would send focus back to the radio,
+      // so Shift+Tab stops once on the group before moving on.
+      if (event?.relatedTarget && ref.current?.contains(event.relatedTarget as HTMLElement)) {
+        return;
+      }
       if (color && document?.activeElement === ref.current) {
         ref.current?.querySelector<HTMLInputElement>(`input[name="${color}"]`)?.focus();
       }
@@ -108,7 +119,7 @@ const ColorPicker = ({className, ...props}: Props) => {
   );
   const hasOnRemove = 'onRemove' in props && props.onRemove;
 
-  React.useEffect(focusOnSelected, [focusOnSelected]);
+  React.useEffect(() => focusOnSelected(), [focusOnSelected]);
 
   return (
     <FSWrapper size={props.size}>

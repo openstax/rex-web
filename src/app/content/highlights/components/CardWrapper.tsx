@@ -7,6 +7,7 @@ import { clearFocusedHighlight } from '../actions';
 import ResizeObserver from 'resize-observer-polyfill';
 import { isHtmlElement, isElement } from '../../../guards';
 import {
+  getTabbables,
   isTabbable,
   tabbableElementsSelector,
   useFocusLost,
@@ -192,13 +193,10 @@ function useTabRouting(
       if (active.closest('[role="alertdialog"]')) {
         return;
       }
-      // tabbableElementsSelector (not focusableItemQuery) excludes tabindex="-1" controls - e.g.
-      // the color-picker radios, reached via their radiogroup, not Tab. isTabbable then drops the
-      // matches focus() would ignore, notably controls the responsive CSS hides (DisplayNote hides
-      // its dropdown on touch layouts), so the card's real first/last tab stops are used.
-      const focusables = cardNode
-        ? Array.from(cardNode.querySelectorAll<HTMLElement>(tabbableElementsSelector)).filter(isTabbable)
-        : [];
+      // getTabbables skips tabindex="-1" controls - e.g. the color-picker radios, reached via their
+      // radiogroup, not Tab - and controls that focus() would ignore, notably those the responsive
+      // CSS hides (DisplayNote hides its dropdown on touch layouts).
+      const focusables = cardNode ? getTabbables(cardNode) : [];
       const firstFocusable = focusables[0];
       const lastFocusable = focusables[focusables.length - 1];
 

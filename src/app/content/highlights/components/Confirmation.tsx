@@ -2,7 +2,7 @@ import { HTMLElement } from '@openstax/types/lib.dom';
 import React from 'react';
 import { FormattedMessage } from 'react-intl';
 import Button, { ButtonGroup } from '../../../components/Button';
-import { useDrawFocus, useTrapTabNavigation, useOnEsc } from '../../../reactUtils';
+import { useDrawFocus, useFocusTrap, useOnEsc } from '../../../reactUtils';
 import { mergeRefs } from '../../../utils';
 import classNames from 'classnames';
 import './Confirmation.css';
@@ -30,7 +30,7 @@ const Confirmation = React.forwardRef<HTMLElement, Props>((
   const trapRef = drawFocus ? drawFocusRef : overlayRef;
 
   // Auto-focus first element when drawFocus=false (overlay case)
-  useTrapTabNavigation(trapRef, undefined, !drawFocus);
+  useFocusTrap(trapRef, { autoFocus: !drawFocus });
   useOnEsc(true, onCancel);
 
   return <div

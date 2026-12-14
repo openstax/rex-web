@@ -1,21 +1,11 @@
-import type { HTMLElement } from '@openstax/types/lib.dom';
+import type { HTMLElement, ParentNode } from '@openstax/types/lib.dom';
 import { assertWindow } from '../utils';
 
-// Elements the Tab trap cycles through: enabled form controls, links and elements with a
-// non-negative tabindex. It does not check visibility. Use isTabbable for that.
-export const focusableItemQuery = ([
-  'button',
-  'input',
-  'select',
-  'textarea',
-  '[href]',
-  'iframe:not([tabindex=\'-1\'])',
-  '[tabindex]:not([tabindex=\'-1\'])',
-])
-  .map((s) => (s.includes('[') ? s : `${s}:not([disabled])`))
-  .join(',');
-
-// Everything that may be a tab stop, used to remove tabbability from content behind a modal.
+// Everything that may be a tab stop. It finds the candidates for Tab traps and the elements whose
+// tabbability is removed behind a modal. It is deliberately broad: it matches elements that are
+// not tab stops themselves (`ol` for Firefox's scrollable containers; `object` and `embed` never
+// take Tab) and controls that CSS hides. focus() does nothing on those, so before focusing a match,
+// narrow the list with isTabbable (or use getTabbables).
 // Based on https://stackoverflow.com/questions/1599660/which-html-elements-can-receive-focus/30753870#30753870
 // and https://allyjs.io/data-tables/focusable.html
 export const tabbableElementsSelector = [
@@ -40,14 +30,6 @@ export const tabbableElementsSelector = [
 ]
   .map((el) => el + `:not([tabindex='-1'])`)
   .join(',');
-
-// tabbableElementsSelector is intentionally broad: its job is to strip tabbability from
-// everything behind a modal, so it matches elements that are not themselves tab stops (`ol` is
-// there for Firefox's scrollable containers, `object`/`embed` never take Tab) and, being a
-// selector, it also matches controls that CSS has hidden. focus() on any of those is a no-op, so
-// code that picks a Tab target from that list, prevents the native Tab, and then focuses its
-// pick can leave focus on nothing - i.e. on <body>. Use isTabbable to narrow such a list to
-// elements focus() will actually move to.
 
 // Elements that take Tab focus by virtue of their tag. Any element with a non-negative tabindex
 // is also a tab stop, whatever its tag, so that is handled separately in isTabbable.
@@ -155,3 +137,8 @@ export const isTabbable = (el: HTMLElement): boolean => {
 
   return takesFocus && isRenderedForFocus(el);
 };
+
+// The elements in `container` that focus() moves to, in document order. Positive tabindex values
+// are not used to reorder the result.
+export const getTabbables = (container: ParentNode): HTMLElement[] =>
+  Array.from(container.querySelectorAll<HTMLElement>(tabbableElementsSelector)).filter(isTabbable);
