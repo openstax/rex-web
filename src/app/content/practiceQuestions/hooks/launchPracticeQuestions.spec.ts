@@ -1,11 +1,11 @@
 import Sentry from '../../../../helpers/Sentry';
-import { SessionExpiredError } from '../../../errors/applicationErrors';
 import createTestServices from '../../../../test/createTestServices';
 import createTestStore from '../../../../test/createTestStore';
 import { book } from '../../../../test/mocks/archiveLoader';
 import { mockCmsBook } from '../../../../test/mocks/osWebLoader';
 import { receiveUser } from '../../../auth/actions';
 import { receiveAssessmentsApiUrl } from '../../../environmentConfigs/actions';
+import { UnauthenticatedError } from '../../../errors/applicationErrors';
 import { MiddlewareAPI, Store } from '../../../types';
 import { receiveBook } from '../../actions';
 import { LinkedArchiveTreeSection } from '../../types';
@@ -137,17 +137,17 @@ describe('practice question launches', () => {
       await launch();
 
       expect(Sentry.captureException).toHaveBeenCalledWith(error);
-      expect(dispatch).toHaveBeenCalledWith(receivePracticeLaunchError({ expired: false, sectionId: section.id }));
+      expect(dispatch).toHaveBeenCalledWith(receivePracticeLaunchError({ sectionId: section.id }));
     });
 
-    it('reports an expired session as expired, without reporting it to Sentry', async() => {
-      const error = new SessionExpiredError();
+    it('leaves sessions without valid credentials to the app\'s error handling', async() => {
+      const error = new UnauthenticatedError();
       launchEmbed.mockRejectedValue(error);
 
-      await launch();
+      await expect(launch()).rejects.toBe(error);
 
       expect(Sentry.captureException).not.toHaveBeenCalledWith(error);
-      expect(dispatch).toHaveBeenCalledWith(receivePracticeLaunchError({ expired: true, sectionId: section.id }));
+      expect(dispatch).toHaveBeenCalledWith(receivePracticeLaunchError({ sectionId: section.id }));
     });
 
     it('does not launch a request for a section that is no longer selected', async() => {

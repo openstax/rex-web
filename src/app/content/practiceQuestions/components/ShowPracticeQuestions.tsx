@@ -148,12 +148,10 @@ function PracticeLaunchFrame({
   }
 
   // ready without a cached url shouldn't happen, but a loader would never finish, so treat it as an error
-  if (launch.status === 'error' || launch.status === 'ready' || launch.status === 'expired') {
+  if (launch.status === 'error' || launch.status === 'ready') {
     return <div className="show-practice-questions-content" role="alert">
       <MaybeSectionTitle />
-      <FormattedMessage id={launch.status === 'expired'
-        ? 'i18n:practice-questions:popup:session-expired'
-        : 'i18n:practice-questions:popup:launch-error'}>
+      <FormattedMessage id='i18n:practice-questions:popup:launch-error'>
         {(msg) => <p className="show-practice-questions-error">{msg}</p>}
       </FormattedMessage>
     </div>;

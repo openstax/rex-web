@@ -7,6 +7,8 @@ import { mockCmsBook } from '../test/mocks/osWebLoader';
 import * as actions from './content/actions';
 import * as selectors from './content/selectors';
 import { formatBookData } from './content/utils';
+import { receiveLoggedOut, receiveUser } from './auth/actions';
+import { recordError, showErrorDialog } from './errors/actions';
 import { notFound } from './errors/routes';
 import { replace } from './navigation/actions';
 import * as selectNavigation from './navigation/selectors';
@@ -100,19 +102,46 @@ describe('actionHook', () => {
     jest.resetAllMocks();
   });
 
-  it('do not log error if it is instace of UnauthenticatedError', () => {
-    const hookSpy = jest.fn(async() => Promise.reject(new UnauthenticatedError('asd')));
-    const helpers = ({
-      dispatch: () => undefined,
-      getState: () => ({} as AppState),
-      promiseCollector: new PromiseCollector(),
-    } as any) as MiddlewareAPI & AppServices;
-    const middleware = utils.actionHook(actions.openToc, () => hookSpy);
-    middleware(helpers)(helpers)((action) => action)(actions.openToc());
+  describe('UnauthenticatedError', () => {
+    const runHook = async(store: Store) => {
+      const error = new UnauthenticatedError('asd');
+      const helpers = ({
+        dispatch: jest.fn(store.dispatch),
+        getState: store.getState,
+        promiseCollector: new PromiseCollector(),
+      } as any) as MiddlewareAPI & AppServices;
+      const middleware = utils.actionHook(actions.openToc, () => async() => Promise.reject(error));
+      middleware(helpers)(helpers)((action) => action)(actions.openToc());
+      await helpers.promiseCollector.calm().catch(() => null);
+      return { dispatch: helpers.dispatch, error };
+    };
 
-    expect(Sentry.captureException).not.toHaveBeenCalled();
-    expect(hookSpy).toHaveBeenCalled();
-    jest.resetAllMocks();
+    it('logs out a session that can log in again, without logging the error', async() => {
+      const store = createTestStore();
+      store.dispatch(receiveUser({
+        firstName: 'test', isNotGdprLocation: true, lastName: 'test', source: 'accounts', uuid: 'uuid',
+      }));
+
+      const { dispatch } = await runHook(store);
+
+      expect(dispatch).toHaveBeenCalledWith(receiveLoggedOut());
+      expect(store.getState().auth.user).toBeUndefined();
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+      jest.resetAllMocks();
+    });
+
+    it('records the error for a launch token session, which can\'t log in again', async() => {
+      const store = createTestStore();
+      store.dispatch(receiveUser({ source: 'launch', uuid: 'uuid' }));
+
+      const { dispatch, error } = await runHook(store);
+
+      expect(dispatch).toHaveBeenCalledWith(recordError(error));
+      expect(dispatch).not.toHaveBeenCalledWith(receiveLoggedOut());
+      expect(dispatch).not.toHaveBeenCalledWith(showErrorDialog());
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+      jest.resetAllMocks();
+    });
   });
 
   it('handle error if it is instace of BookNotFoundError', async() => {

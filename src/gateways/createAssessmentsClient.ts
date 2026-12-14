@@ -1,6 +1,6 @@
 import { FetchConfig } from '@openstax/ts-utils/fetch';
 import merge from 'lodash/fp/merge';
-import { SessionExpiredError } from '../app/errors/applicationErrors';
+import { UnauthenticatedError } from '../app/errors/applicationErrors';
 
 // the assessments url comes from environment.json, so it's passed on every call instead of when the client is made
 
@@ -74,9 +74,9 @@ export default (getAuthorizedFetchConfig: () => Promise<FetchConfig> = () => Pro
         method: 'POST',
       }, await getAuthorizedFetchConfig()));
 
-      // the launch token the session came with (sent in X-Launch-Token) expired
-      if (response.status === 440) {
-        throw new SessionExpiredError();
+      // the session's credentials are missing (401) or expired (440)
+      if (response.status === 401 || response.status === 440) {
+        throw new UnauthenticatedError();
       }
 
       assertOk(response, 'assessments launch');

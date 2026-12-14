@@ -1,4 +1,4 @@
-import { SessionExpiredError } from '../app/errors/applicationErrors';
+import { UnauthenticatedError } from '../app/errors/applicationErrors';
 import createAssessmentsClient from './createAssessmentsClient';
 
 const mockResponse = (status: number, data: any) => Promise.resolve({
@@ -62,17 +62,17 @@ describe('createAssessmentsClient', () => {
     });
 
     it('throws on an error response', async() => {
-      fetchMock.mockReturnValueOnce(mockResponse(401, {}));
+      fetchMock.mockReturnValueOnce(mockResponse(500, {}));
 
       await expect(createAssessmentsClient().launchEmbed('/apps/assessments', payload))
-        .rejects.toThrow('assessments launch failed with status 401');
+        .rejects.toThrow('assessments launch failed with status 500');
     });
 
-    it('throws a session expired error when the launch token expired', async() => {
-      fetchMock.mockReturnValueOnce(mockResponse(440, {}));
+    it.each([401, 440])('throws an unauthenticated error for a %i response', async(status) => {
+      fetchMock.mockReturnValueOnce(mockResponse(status, {}));
 
       await expect(createAssessmentsClient().launchEmbed('/apps/assessments', payload))
-        .rejects.toBeInstanceOf(SessionExpiredError);
+        .rejects.toBeInstanceOf(UnauthenticatedError);
     });
   });
 

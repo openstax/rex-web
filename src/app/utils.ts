@@ -53,7 +53,14 @@ export const actionHook = <C extends AnyActionCreator>(actionCreator: C, body: A
 
 const makeCatchError = ({ dispatch, getState }: MiddlewareAPI) => (e: Error) => {
   if (e instanceof UnauthenticatedError) {
-    dispatch(receiveLoggedOut());
+    // a launch token is the session's only credential, so the session can't be logged out of, it expired:
+    // ErrorBoundary shows that. other sessions are logged out, so they can log in again.
+    // (auth/selectors can't be imported here, it would make a circular import with navigation/selectors)
+    if (getState().auth.user?.source === 'launch') {
+      dispatch(recordError(e));
+    } else {
+      dispatch(receiveLoggedOut());
+    }
     return;
   } else if (e instanceof BookNotFoundError) {
     Sentry.captureException(e);

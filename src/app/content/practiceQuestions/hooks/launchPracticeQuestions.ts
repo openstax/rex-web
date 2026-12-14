@@ -1,6 +1,6 @@
 import Sentry from '../../../../helpers/Sentry';
-import { SessionExpiredError } from '../../../errors/applicationErrors';
 import { user as userSelector } from '../../../auth/selectors';
+import { UnauthenticatedError } from '../../../errors/applicationErrors';
 import { assessmentsApiUrl as assessmentsApiUrlSelector } from '../../../environmentConfigs/selectors';
 import { ActionHookBody, AppServices, MiddlewareAPI } from '../../../types';
 import { book as bookSelector } from '../../selectors';
@@ -71,13 +71,13 @@ export const launchHookBody: ActionHookBody<typeof requestPracticeLaunch> = (ser
       services.dispatch(receivePracticeLaunch({ sectionId: payload.sectionId }));
     }
   } catch (error) {
-    // an expired session isn't a failure to report, the user just has to launch rex again
-    const expired = error instanceof SessionExpiredError;
-    if (!expired) {
-      Sentry.captureException(error);
-    }
     if (isCurrentLaunch()) {
-      services.dispatch(receivePracticeLaunchError({ expired, sectionId: payload.sectionId }));
+      services.dispatch(receivePracticeLaunchError({ sectionId: payload.sectionId }));
     }
+    // the app handles a session without valid credentials (see makeCatchError)
+    if (error instanceof UnauthenticatedError) {
+      throw error;
+    }
+    Sentry.captureException(error);
   }
 };
