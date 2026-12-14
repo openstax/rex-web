@@ -258,6 +258,7 @@ function NoteOrCard({
     editing,
     authenticated,
     shouldFocusCard: editCardCommonProps.shouldFocusCard,
+    hasUnsavedNote: hasUnsavedHighlight,
   });
 
   // Calculate dynamic CSS custom properties for positioning

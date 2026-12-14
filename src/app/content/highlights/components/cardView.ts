@@ -8,6 +8,7 @@ interface CardViewState {
   editing: boolean;
   authenticated: boolean;
   shouldFocusCard: boolean;
+  hasUnsavedNote: boolean;
 }
 
 /**
@@ -24,5 +25,6 @@ export function chooseCardView(state: CardViewState): CardView {
   if (!state.authenticated) {
     return 'login';
   }
-  return state.shouldFocusCard || state.hasNote ? 'editor' : 'createPrompt';
+  // Closing the editor discards the draft, so it stays open while there is one.
+  return state.shouldFocusCard || state.hasNote || state.hasUnsavedNote ? 'editor' : 'createPrompt';
 }
