@@ -127,9 +127,15 @@ async def test_highlight_saved_in_show_hide_solution(
         in await home.overlapping_highlights_message.inner_text()
     )
 
+    # THEN: Enter key closes the solution dialog, a click on it reopens it,
+    # another click closes it
     await home.click_show_hide_solution_link()
 
     assert await home.small_highlighted_note_box_is_visible()
+
+    await home.click_show_hide_solution_link()
+
+    assert not await home.small_highlighted_note_box_is_visible()
 
     # THEN: Delete existing highlight
     await home.click_highlights_option()
