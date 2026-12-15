@@ -127,7 +127,7 @@ const DisplayNote = React.forwardRef<HTMLElement, DisplayNoteProps>((
         setOpen={setMenuOpen}
         menuClassName='display-note-menu'
       >
-        <DropdownList>
+        <DropdownList trapFocus={false}>
           <DropdownItem
             message='i18n:highlighting:dropdown:edit'
             ariaMessage='i18n:highlighting:dropdown:edit-highlight:aria-label'

@@ -1,8 +1,12 @@
+import { HTMLElement } from '@openstax/types/lib.dom';
 import React from 'react';
+import ReactDOM from 'react-dom';
+import { act } from 'react-dom/test-utils';
 import renderer from 'react-test-renderer';
 import * as useFocusWithin from '../reactUtils/useFocusWithin';
 import * as keyboardUtils from '../reactUtils/keyboardUtils';
 import TestContainer from '../../test/TestContainer';
+import { assertDocument } from '../utils';
 import Dropdown, { DropdownItem, DropdownList, callOrRefocus } from './Dropdown';
 
 describe('Dropdown', () => {
@@ -75,6 +79,45 @@ describe('Dropdown', () => {
     });
 
     expect(() => component.root.findByType(DropdownList)).toThrow();
+  });
+
+  describe('Tab from the ends of the list', () => {
+    const tabFrom = (trapFocus: boolean, itemIndex: number, shiftKey: boolean) => {
+      const doc = assertDocument();
+      const root = doc.createElement('div');
+      doc.body.appendChild(root);
+      act(() => {
+        ReactDOM.render(<TestContainer>
+          <Dropdown transparentTab={false} toggle={<button>show more</button>}>
+            <DropdownList trapFocus={trapFocus}>
+              <DropdownItem onClick={() => null} message='i18n:highlighting:dropdown:edit' />
+              <DropdownItem onClick={() => null} message='i18n:highlighting:dropdown:delete' />
+            </DropdownList>
+          </Dropdown>
+        </TestContainer>, root);
+      });
+      act(() => { (root.querySelector('.dropdown-toggle') as HTMLElement).click(); });
+
+      const item = root.querySelectorAll('menu button')[itemIndex] as HTMLElement;
+      const event = new (doc.defaultView as any).KeyboardEvent('keydown', {key: 'Tab', shiftKey, bubbles: true, cancelable: true});
+      item.focus();
+      act(() => { item.dispatchEvent(event); });
+      const result = {prevented: event.defaultPrevented, active: doc.activeElement};
+
+      ReactDOM.unmountComponentAtNode(root);
+      root.remove();
+      return result;
+    };
+
+    it('wraps Shift+Tab from the first item and Tab from the last by default', () => {
+      expect(tabFrom(true, 0, true).prevented).toBe(true);
+      expect(tabFrom(true, 1, false).prevented).toBe(true);
+    });
+
+    it('leaves Tab and Shift+Tab to the browser when trapFocus is false', () => {
+      expect(tabFrom(false, 0, true).prevented).toBe(false);
+      expect(tabFrom(false, 1, false).prevented).toBe(false);
+    });
   });
 
   it('callOrRefocus refocuses when container.match(:hover)', () => {

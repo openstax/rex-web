@@ -169,10 +169,15 @@ const TabTransparentDropdown = React.forwardRef<HTMLElement, React.PropsWithChil
   </div>;
 });
 
-function TrappingDropdownList(props: React.MenuHTMLAttributes<HTMLMenuElement>) {
+interface DropdownListProps extends React.MenuHTMLAttributes<HTMLMenuElement> {
+  /** Keep Tab and Shift+Tab inside the list. Set to false to let them continue to the neighbouring tab stops. */
+  trapFocus?: boolean;
+}
+
+function TrappingDropdownList({trapFocus = true, ...props}: DropdownListProps) {
   const ref = React.useRef<HTMLMenuElement>(null);
 
-  useTrapTabNavigation(ref);
+  useTrapTabNavigation(ref, undefined, false, trapFocus);
 
   React.useEffect(
     () => {
@@ -189,7 +194,7 @@ function TrappingDropdownList(props: React.MenuHTMLAttributes<HTMLMenuElement>) 
 }
 
 // Plain React component for DropdownList
-export const DropdownList = ({ className, ...props }: React.MenuHTMLAttributes<HTMLMenuElement>) => {
+export const DropdownList = ({ className, ...props }: DropdownListProps) => {
   return <TrappingDropdownList className={classNames('dropdown-list', className)} {...props} />;
 };
 
