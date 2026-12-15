@@ -59,12 +59,8 @@ async def test_highlight_unsaved_confirmation_on_chapter_change(
     assert "9-4-the-origin-of-the-moon" in chrome_page.url
     assert "Ideas for the Origin of the Moon" in await chrome_page.content()
 
-    # THEN: Delete any existing highlights
-    await home.click_highlights_option()
-    await home.click_highlights_option_page_menu()
-
-    await home.click_highlights_option_page_menu_delete()
-    await home.click_highlights_option_page_menu_delete_delete()
+    # THEN: Delete existing highlights
+    await home.delete_existing_highlight()
 
 
 @pytest.mark.asyncio
@@ -117,12 +113,8 @@ async def test_highlight_unsaved_confirmation_on_previous_next_page_change(
 
     assert await home.small_highlighted_note_box_is_visible()
 
-    # THEN: Delete any existing highlights
-    await home.click_highlights_option()
-    await home.click_highlights_option_page_menu()
-
-    await home.click_highlights_option_page_menu_delete()
-    await home.click_highlights_option_page_menu_delete_delete()
+    # THEN: Delete existing highlights
+    await home.delete_existing_highlight()
 
 
 @pytest.mark.asyncio
@@ -196,12 +188,8 @@ async def test_highlight_unsaved_confirmation_on_small_highlight_dialog(
 
     await expect(home.highlight_box).not_to_be_visible()
 
-    # THEN: Delete any existing highlights
-    await home.click_highlights_option()
-    await home.click_highlights_option_page_menu()
-
-    await home.click_highlights_option_page_menu_delete()
-    await home.click_highlights_option_page_menu_delete_delete()
+    # THEN: Delete existing highlights
+    await home.delete_existing_highlight()
 
     assert (
         "You have no highlights in this book"

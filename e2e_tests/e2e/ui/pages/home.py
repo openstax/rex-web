@@ -452,3 +452,12 @@ class HomeRex:
 
     async def get_selected_text(self) -> str:
         return await self.page.evaluate("() => window.getSelection().toString()")
+
+    # Highlight deletion
+
+    async def delete_existing_highlight(self):
+        """Opens the Highlights tab, then deletes the highlight via its page menu."""
+        await self.click_highlights_option()
+        await self.click_highlights_option_page_menu()
+        await self.click_highlights_option_page_menu_delete()
+        await self.click_highlights_option_page_menu_delete_delete()
