@@ -150,7 +150,6 @@
     "less": "^4.1.3",
     "lighthouse": "^9",
     "node-fetch": "~2.6",
-    "pify": "^4.0.1",
     "portfinder": "^1.0.32",
     "pretty": "^2.0.0",
     "progress": "^2.0.3",
