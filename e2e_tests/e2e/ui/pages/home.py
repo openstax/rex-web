@@ -234,7 +234,7 @@ class HomeRex:
 
     @property
     def highlight_infobox(self):
-        return self.page.get_by_label("Edit highlighted note")
+        return self.page.get_by_role("dialog", name="Edit highlighted note")
 
     @property
     def highlight_box(self):
@@ -452,3 +452,12 @@ class HomeRex:
 
     async def get_selected_text(self) -> str:
         return await self.page.evaluate("() => window.getSelection().toString()")
+
+    # Highlight deletion
+
+    async def delete_existing_highlight(self):
+        """Opens the Highlights tab, then deletes the highlight via its page menu."""
+        await self.click_highlights_option()
+        await self.click_highlights_option_page_menu()
+        await self.click_highlights_option_page_menu_delete()
+        await self.click_highlights_option_page_menu_delete_delete()
