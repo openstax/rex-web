@@ -37,11 +37,8 @@ async def test_delete_existing_highlights_astro(
         target = highlights.first
         await target.scroll_into_view_if_needed()
 
-        # THEN: Deletes existing highlights
-        await home.click_highlights_option()
-        await home.click_highlights_option_page_menu()
-        await home.click_highlights_option_page_menu_delete()
-        await home.click_highlights_option_page_menu_delete_delete()
+        # THEN: Delete existing highlights
+        await home.delete_existing_highlight()
 
         await home.close_highlights_option_page()
 
@@ -85,11 +82,8 @@ async def test_delete_existing_highlights_alg_and_tri(
         target = highlights.first
         await target.scroll_into_view_if_needed()
 
-        # THEN: Deletes existing highlights
-        await home.click_highlights_option()
-        await home.click_highlights_option_page_menu()
-        await home.click_highlights_option_page_menu_delete()
-        await home.click_highlights_option_page_menu_delete_delete()
+        # THEN: Delete existing highlights
+        await home.delete_existing_highlight()
 
         await home.close_highlights_option_page()
 

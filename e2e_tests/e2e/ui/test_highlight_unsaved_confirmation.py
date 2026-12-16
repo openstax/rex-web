@@ -23,7 +23,7 @@ async def test_highlight_unsaved_confirmation_on_chapter_change(
 
     await home.double_click_text()
 
-    assert await home.highlight_infobox.is_visible()
+    await expect(home.highlight_infobox).to_be_visible()
 
     await home.oneclick_highlight_infobox()
 
@@ -42,8 +42,6 @@ async def test_highlight_unsaved_confirmation_on_chapter_change(
 
     assert not await home.unsaved_highlight_dialog_is_visible()
 
-    await home.oneclick_highlight_infobox()
-
     # THEN: Escape key has to be pressed twice to dismiss both the edit and info boxes
     await chrome_page.keyboard.press("Escape")
     await chrome_page.keyboard.press("Escape")
@@ -61,12 +59,8 @@ async def test_highlight_unsaved_confirmation_on_chapter_change(
     assert "9-4-the-origin-of-the-moon" in chrome_page.url
     assert "Ideas for the Origin of the Moon" in await chrome_page.content()
 
-    # THEN: Delete any existing highlights
-    await home.click_highlights_option()
-    await home.click_highlights_option_page_menu()
-
-    await home.click_highlights_option_page_menu_delete()
-    await home.click_highlights_option_page_menu_delete_delete()
+    # THEN: Delete existing highlights
+    await home.delete_existing_highlight()
 
 
 @pytest.mark.asyncio
@@ -87,7 +81,7 @@ async def test_highlight_unsaved_confirmation_on_previous_next_page_change(
 
     await home.double_click_text()
 
-    assert await home.highlight_infobox.is_visible()
+    await expect(home.highlight_infobox).to_be_visible()
 
     await home.oneclick_highlight_infobox()
 
@@ -113,20 +107,14 @@ async def test_highlight_unsaved_confirmation_on_previous_next_page_change(
 
     assert not await home.unsaved_highlight_dialog_is_visible()
 
-    await home.oneclick_highlight_infobox()
-
     await home.fill_highlight_box_note_field("autotest highlight-2")
 
     await home.click_highlight_box_save_button()
 
     assert await home.small_highlighted_note_box_is_visible()
 
-    # THEN: Delete any existing highlights
-    await home.click_highlights_option()
-    await home.click_highlights_option_page_menu()
-
-    await home.click_highlights_option_page_menu_delete()
-    await home.click_highlights_option_page_menu_delete_delete()
+    # THEN: Delete existing highlights
+    await home.delete_existing_highlight()
 
 
 @pytest.mark.asyncio
@@ -147,7 +135,7 @@ async def test_highlight_unsaved_confirmation_on_small_highlight_dialog(
 
     await home.double_click_text()
 
-    assert await home.highlight_infobox.is_visible()
+    await expect(home.highlight_infobox).to_be_visible()
 
     await home.oneclick_highlight_infobox()
 
@@ -200,12 +188,8 @@ async def test_highlight_unsaved_confirmation_on_small_highlight_dialog(
 
     await expect(home.highlight_box).not_to_be_visible()
 
-    # THEN: Delete any existing highlights
-    await home.click_highlights_option()
-    await home.click_highlights_option_page_menu()
-
-    await home.click_highlights_option_page_menu_delete()
-    await home.click_highlights_option_page_menu_delete_delete()
+    # THEN: Delete existing highlights
+    await home.delete_existing_highlight()
 
     assert (
         "You have no highlights in this book"
