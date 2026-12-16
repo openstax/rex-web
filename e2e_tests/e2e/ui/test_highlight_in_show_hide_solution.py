@@ -65,13 +65,7 @@ async def test_highlight_not_saved_in_show_hide_solution(
     assert await home.highlight_infobox.is_visible()
 
     # THEN: Delete existing highlight
-    await home.click_highlights_option()
-
-    await home.click_discard_changes_button()
-
-    await home.click_highlights_option_page_menu()
-    await home.click_highlights_option_page_menu_delete()
-    await home.click_highlights_option_page_menu_delete_delete()
+    await home.delete_existing_highlight(discard_changes=True)
 
 
 @pytest.mark.asyncio

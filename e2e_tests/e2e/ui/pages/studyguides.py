@@ -14,6 +14,10 @@ class StudyGuides:
         return self.page.get_by_test_id("show-studyguides-body")
 
     @property
+    def study_guides_page_wrapper(self):
+        return self.page.get_by_test_id("studyguides-popup-wrapper")
+
+    @property
     def study_guides_other_filters(self):
         return self.page.get_by_label("Applied filters")
 
@@ -46,3 +50,7 @@ class StudyGuides:
     @property
     def study_guides_unlogged_banner_login(self):
         return self.page.get_by_role("link", name="Log in")
+
+    @property
+    def study_guides_close_button(self):
+        return self.page.get_by_test_id("close-studyguides-popup")

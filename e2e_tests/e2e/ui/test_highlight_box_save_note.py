@@ -72,11 +72,7 @@ async def test_overlapping_highlights(
     )
 
     # THEN: Delete the created highlight
-    await home.click_highlights_option()
-    await home.click_highlights_option_page_menu()
-
-    await home.click_highlights_option_page_menu_delete()
-    await home.click_highlights_option_page_menu_delete_delete()
+    await home.delete_existing_highlight()
 
     assert (
         "You have no highlights in this book"
@@ -136,10 +132,7 @@ async def test_highlight_box_note_colors(
     assert await home.highlights_option_text_color_check_green.is_visible()
 
     # THEN: Delete the created highlight
-    await home.click_highlights_option_page_menu()
-
-    await home.click_highlights_option_page_menu_delete()
-    await home.click_highlights_option_page_menu_delete_delete()
+    await home.delete_highlight_from_page_menu()
 
     assert (
         "You have no highlights in this book"

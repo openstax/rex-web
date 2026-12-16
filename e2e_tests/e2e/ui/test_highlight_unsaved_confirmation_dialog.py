@@ -61,10 +61,4 @@ async def test_highlight_unsaved_confirmation_dialog(
     await home.click_cancel_changes_button()
 
     # THEN: Delete existing highlight
-    await home.click_highlights_option()
-
-    await home.click_discard_changes_button()
-
-    await home.click_highlights_option_page_menu()
-    await home.click_highlights_option_page_menu_delete()
-    await home.click_highlights_option_page_menu_delete_delete()
+    await home.delete_existing_highlight(discard_changes=True)
