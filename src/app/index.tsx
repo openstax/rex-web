@@ -9,6 +9,7 @@ import PromiseCollector from '../helpers/PromiseCollector';
 import Sentry from '../helpers/Sentry';
 import * as appAactions from './actions';
 import * as auth from './auth';
+import SessionExpiredGate from './auth/components/SessionExpired';
 import * as content from './content';
 import { DynamicContentStylesProvider } from './components/DynamicContentStyles';
 import * as Services from './context/Services';
@@ -16,6 +17,7 @@ import * as developer from './developer';
 import * as errors from './errors';
 import ErrorBoundary from './errors/components/ErrorBoundary';
 import OuterErrorBoundary from './errors/components/OuterErrorBoundary';
+import * as environmentConfigs from './environmentConfigs';
 import * as featureFlags from './featureFlags';
 import * as head from './head';
 import MessageProvider from './messages/MessageProvider';
@@ -50,6 +52,7 @@ export const actions = {
   app: appAactions,
   auth: auth.actions,
   content: content.actions,
+  environmentConfigs: environmentConfigs.actions,
   errors: errors.actions,
   featureFlags: featureFlags.actions,
   head: head.actions,
@@ -149,7 +152,9 @@ export default (options: AppOptions) => {
           <MessageProvider>
             <DynamicContentStylesProvider>
               <ErrorBoundary>
-                <navigation.components.NavigationProvider routes={routes} />
+                <SessionExpiredGate>
+                  <navigation.components.NavigationProvider routes={routes} />
+                </SessionExpiredGate>
               </ErrorBoundary>
             </DynamicContentStylesProvider>
           </MessageProvider>

@@ -3,6 +3,7 @@
   "messages": [],
   "configs": {
     "quasar_api": "default",
+    "assessments_api": "/apps/assessments",
     "feature_flags": [
       "practiceQuestionsEnabled",
       "studyGuidesEnabled"

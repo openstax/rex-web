@@ -6,16 +6,18 @@ import createTestServices from '../../../../test/createTestServices';
 import createTestStore from '../../../../test/createTestStore';
 import { dispatchKeyDownEvent, renderToDom } from '../../../../test/reactutils';
 import TestContainer from '../../../../test/TestContainer';
+import { receiveUser } from '../../../auth/actions';
 import OnEsc from '../../../components/OnEsc';
 import * as navigation from '../../../navigation/selectors';
 import { MiddlewareAPI, Store } from '../../../types';
 import { assertNotNull, assertWindow } from '../../../utils';
 import { content } from '../../routes';
 import { captureOpeningElement, clearOpeningElement } from '../../utils/focusManager';
-import { closePracticeQuestions, nextQuestion, openPracticeQuestions } from '../actions';
+import { closePracticeQuestions, openPracticeQuestions } from '../actions';
 import { modalUrlName } from '../constants';
 import * as pqSelectors from '../selectors';
 import PracticeQuestionsPopup from './PracticeQuestionsPopup';
+import ShowPracticeQuestions from './ShowPracticeQuestions';
 
 // this is a hack because useEffect is currently not called
 // when using jsdom? https://github.com/facebook/react/issues/14050
@@ -55,6 +57,9 @@ describe('PracticeQuestions', () => {
       getState: store.getState,
     };
     container = assertWindow().document.createElement('div');
+    store.dispatch(receiveUser({
+      firstName: 'test', isNotGdprLocation: true, lastName: 'test', source: 'accounts', uuid: 'some_uuid',
+    }));
     dispatch = jest.spyOn(store, 'dispatch');
   });
 
@@ -75,6 +80,21 @@ describe('PracticeQuestions', () => {
     </TestContainer>, { createNodeMock: () => container });
 
     expect(component.toJSON()).toMatchSnapshot();
+  });
+
+  it('renders a login prompt instead of practice questions when logged out', () => {
+    store = createTestStore();
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
+
+    const { node, unmount } = renderToDom(<TestContainer services={services} store={store}>
+      <PracticeQuestionsPopup />
+    </TestContainer>);
+
+    const login = assertNotNull(node.querySelector('[data-testid=\'practice-questions-login\']'), '');
+    expect(login.querySelector('a')?.getAttribute('href')).toEqual('/accounts/login?r=/');
+    expect(node.querySelector('[data-testid=\'show-practice-questions-body\']')).toBeNull();
+
+    unmount();
   });
 
   it('doesn\'t render practice questions modal if it is closed', () => {
@@ -226,6 +246,23 @@ describe('PracticeQuestions', () => {
     expect(dispatch).toHaveBeenCalledWith(closePracticeQuestions());
   });
 
+  it('tracks analytics and removes modal-url when the launch reports an unhandled escape', () => {
+    const track = jest.spyOn(services.analytics.openClosePracticeQuestions, 'track');
+    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
+    jest.spyOn(navigation, 'match').mockReturnValue(mockMatch);
+
+    const component = renderer.create(<TestContainer services={services} store={store}>
+      <PracticeQuestionsPopup />
+    </TestContainer>, { createNodeMock: () => container });
+
+    renderer.act(() => {
+      component.root.findByType(ShowPracticeQuestions).props.onUnhandledEscape();
+    });
+
+    expect(track).toHaveBeenCalledWith(expect.anything(), 'esc');
+    expect(dispatch).toHaveBeenCalledWith(closePracticeQuestions());
+  });
+
   it('tracks analytics and removes modal-url on overlay click', async() => {
     const track = jest.spyOn(services.analytics.openClosePracticeQuestions, 'track');
     jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
@@ -246,62 +283,5 @@ describe('PracticeQuestions', () => {
 
     expect(track).toHaveBeenCalled();
     expect(dispatch).toHaveBeenCalledWith(closePracticeQuestions());
-  });
-
-  it('show warning prompt and tracks analytics after confirm', async() => {
-    const track = jest.spyOn(services.analytics.openClosePracticeQuestions, 'track');
-    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
-    jest.spyOn(navigation, 'match').mockReturnValue(mockMatch);
-    const spyConfirm = jest.spyOn(assertWindow(), 'confirm')
-      .mockImplementation(() => true);
-
-    store.dispatch(nextQuestion());
-
-    const { node } = renderToDom(<TestContainer services={services} store={store}>
-      <PracticeQuestionsPopup />
-    </TestContainer>);
-
-    const element = assertNotNull(node.querySelector('[data-testid=\'scroll-lock-overlay\']'), '');
-
-    const event = assertWindow().document.createEvent('MouseEvents');
-    event.initEvent('click', true, true);
-    const preventDefault = event.preventDefault = jest.fn();
-
-    element.dispatchEvent(event); // this checks for bindings using addEventListener
-    ReactTestUtils.Simulate.click(element, {preventDefault}); // this checks for react onClick prop
-
-    expect(spyConfirm)
-      .toHaveBeenCalledWith('Are you sure you want to exit this page? Your progress will not be saved.');
-    expect(track).toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith(closePracticeQuestions());
-  });
-
-  it('show warning prompt and do not tracks analytics after cancel', async() => {
-    const track = jest.spyOn(services.analytics.openClosePracticeQuestions, 'track');
-    jest.spyOn(pqSelectors, 'isPracticeQuestionsOpen').mockReturnValue(true);
-    jest.spyOn(navigation, 'match').mockReturnValue(mockMatch);
-    track.mockClear();
-    const spyConfirm = jest.spyOn(assertWindow(), 'confirm')
-      .mockImplementation(() => false);
-
-    store.dispatch(nextQuestion());
-
-    const { node } = renderToDom(<TestContainer services={services} store={store}>
-      <PracticeQuestionsPopup />
-    </TestContainer>);
-
-    const element = assertNotNull(node.querySelector('[data-testid=\'scroll-lock-overlay\']'), '');
-
-    const event = assertWindow().document.createEvent('MouseEvents');
-    event.initEvent('click', true, true);
-    const preventDefault = event.preventDefault = jest.fn();
-
-    element.dispatchEvent(event); // this checks for bindings using addEventListener
-    ReactTestUtils.Simulate.click(element, {preventDefault}); // this checks for react onClick prop
-
-    expect(spyConfirm)
-      .toHaveBeenCalledWith('Are you sure you want to exit this page? Your progress will not be saved.');
-    expect(track).not.toHaveBeenCalled();
-    expect(dispatch).not.toHaveBeenCalledWith(closePracticeQuestions());
   });
 });

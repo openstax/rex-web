@@ -7,6 +7,7 @@ import { mockCmsBook } from '../test/mocks/osWebLoader';
 import * as actions from './content/actions';
 import * as selectors from './content/selectors';
 import { formatBookData } from './content/utils';
+import { receiveUnauthenticated } from './auth/actions';
 import { notFound } from './errors/routes';
 import { replace } from './navigation/actions';
 import * as selectNavigation from './navigation/selectors';
@@ -100,18 +101,20 @@ describe('actionHook', () => {
     jest.resetAllMocks();
   });
 
-  it('do not log error if it is instace of UnauthenticatedError', () => {
-    const hookSpy = jest.fn(async() => Promise.reject(new UnauthenticatedError('asd')));
+  it('leaves UnauthenticatedErrors to auth, without logging them', async() => {
+    const dispatch = jest.fn();
     const helpers = ({
-      dispatch: () => undefined,
+      dispatch,
       getState: () => ({} as AppState),
       promiseCollector: new PromiseCollector(),
     } as any) as MiddlewareAPI & AppServices;
-    const middleware = utils.actionHook(actions.openToc, () => hookSpy);
+    const middleware = utils.actionHook(actions.openToc, () => async() => Promise.reject(new UnauthenticatedError()));
     middleware(helpers)(helpers)((action) => action)(actions.openToc());
+    await helpers.promiseCollector.calm().catch(() => null);
 
+    expect(dispatch).toHaveBeenCalledWith(receiveUnauthenticated());
+    expect(dispatch).toHaveBeenCalledTimes(1);
     expect(Sentry.captureException).not.toHaveBeenCalled();
-    expect(hookSpy).toHaveBeenCalled();
     jest.resetAllMocks();
   });
 

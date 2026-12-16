@@ -17,7 +17,7 @@ import createArchiveLoader from '../../src/gateways/createArchiveLoader';
 import createBookConfigLoader from '../../src/gateways/createBookConfigLoader';
 import createHighlightClient from '../../src/gateways/createHighlightClient';
 import createOSWebLoader from '../../src/gateways/createOSWebLoader';
-import createPracticeQuestionsLoader from '../../src/gateways/createPracticeQuestionsLoader';
+import createAssessmentsClient from '../../src/gateways/createAssessmentsClient';
 import createSearchClient from '../../src/gateways/createSearchClient';
 import createImageCDNUtils from '../../src/gateways/createImageCDNUtils';
 import { getSitemapItemOptions, renderAndSavePage } from './contentPages';
@@ -102,16 +102,17 @@ async function makeTaskFunctionsMap() {
   const osWebLoader = createOSWebLoader(`${OS_WEB_URL}${REACT_APP_OS_WEB_API_URL}`);
   const searchClient = createSearchClient(`${SEARCH_URL}${REACT_APP_SEARCH_URL}`);
   const highlightClient = createHighlightClient(`${HIGHLIGHTS_URL}${REACT_APP_HIGHLIGHTS_URL}`);
-  const practiceQuestionsLoader = createPracticeQuestionsLoader();
+  // prerendering has no environment.json, so it never searches or launches practice questions
+  const assessmentsClient = createAssessmentsClient();
   const bookConfigLoader = createBookConfigLoader();
 
   const services = {
     archiveLoader,
+    assessmentsClient,
     bookConfigLoader,
     config,
     highlightClient,
     osWebLoader,
-    practiceQuestionsLoader,
     searchClient,
     // prerendering has no session credentials
     sessionCredential: {type: 'cookie' as const},

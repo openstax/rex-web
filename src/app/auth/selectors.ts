@@ -12,6 +12,11 @@ export const user = createSelector(
   (state) => state.user
 );
 
+export const sessionExpired = createSelector(
+  localState,
+  (state) => state.sessionExpired
+);
+
 export const loggedOut = createSelector(
   localState,
   user,
