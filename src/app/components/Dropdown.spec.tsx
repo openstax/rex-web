@@ -82,7 +82,7 @@ describe('Dropdown', () => {
   });
 
   describe('Tab from the ends of the list', () => {
-    const tabFrom = (trapFocus: boolean, itemIndex: number, shiftKey: boolean) => {
+    const tabFrom = (trapFocus: boolean | undefined, itemIndex: number, shiftKey: boolean) => {
       const doc = assertDocument();
       const root = doc.createElement('div');
       doc.body.appendChild(root);
@@ -110,8 +110,8 @@ describe('Dropdown', () => {
     };
 
     it('wraps Shift+Tab from the first item and Tab from the last by default', () => {
-      expect(tabFrom(true, 0, true).prevented).toBe(true);
-      expect(tabFrom(true, 1, false).prevented).toBe(true);
+      expect(tabFrom(undefined, 0, true).prevented).toBe(true);
+      expect(tabFrom(undefined, 1, false).prevented).toBe(true);
     });
 
     it('leaves Tab and Shift+Tab to the browser when trapFocus is false', () => {
