@@ -91,8 +91,6 @@ async def test_highlights_page_edit_note(chrome_page, base_url, book_slug, page_
 
     await home.click_highlights_option_edit_save_button()
 
-    await chrome_page.keyboard.press("Escape")
-
     assert (
         "\nNote:\nautotest highlight"
         not in await home.highlights_option_page.inner_text()
@@ -104,12 +102,8 @@ async def test_highlights_page_edit_note(chrome_page, base_url, book_slug, page_
 
     await chrome_page.keyboard.press("Escape")
 
-    # THEN: Delete the created highlight
-    await home.click_highlights_option()
-    await home.click_highlights_option_page_menu()
-
-    await home.click_highlights_option_page_menu_delete()
-    await home.click_highlights_option_page_menu_delete_delete()
+    # THEN: Delete existing highlights
+    await home.delete_existing_highlight()
 
     assert (
         "You have no highlights in this book"

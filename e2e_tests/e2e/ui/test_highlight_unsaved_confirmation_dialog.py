@@ -61,8 +61,6 @@ async def test_highlight_unsaved_confirmation_dialog(
     await home.click_cancel_changes_button()
 
     # THEN: Delete existing highlight
-    await chrome_page.keyboard.press("Escape")
-
     await home.click_highlights_option()
 
     await home.click_discard_changes_button()
