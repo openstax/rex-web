@@ -4,8 +4,6 @@ from playwright.async_api import TimeoutError as PlaywrightTimeoutError, expect
 from e2e_tests.e2e.ui.pages.home import HomeRex
 from e2e_tests.e2e.ui.pages.nursingbooks import NursingBooks
 
-from playwright.async_api import expect
-
 
 @pytest.mark.asyncio
 async def test_nursing_book_content_warning_logged_in(chrome_page, base_url):
