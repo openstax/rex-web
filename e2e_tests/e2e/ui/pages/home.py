@@ -385,7 +385,7 @@ class HomeRex:
 
     @pytest.mark.asyncio
     async def click_first_search_result(self):
-        await self.page.locator("details > ol > li > a:nth-child(2)").first.click()
+        await self.page.get_by_test_id("search-result").first.click()
 
     @pytest.mark.asyncio
     async def click_search_result(self):
