@@ -18,9 +18,13 @@ class NursingBooks:
 
     @property
     def nursing_material_warning_dialog(self):
-        return self.page.locator(".content-warning-text",
-                                 has_text=re.compile(r"^This material is intended for "
-                                                     r"a post-secondary student audience", re.IGNORECASE))
+        return self.page.locator(
+            ".content-warning-text",
+            has_text=re.compile(
+                r"^This material is intended for " r"a post-secondary student audience",
+                re.IGNORECASE,
+            ),
+        )
 
     async def dismiss_nursing_material_warning_dialog(self):
         await self.page.get_by_role("button", name="Ok").click()

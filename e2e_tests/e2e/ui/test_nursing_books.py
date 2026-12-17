@@ -159,4 +159,4 @@ async def test_nursing_book_content_warning_login(
         raise
 
     await home.click_logged_in_user_dropdown()
-    assert await home.logout_link_is_visible()
+    await expect(home.logout_link).to_be_visible()
