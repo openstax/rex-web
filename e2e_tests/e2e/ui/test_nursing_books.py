@@ -99,7 +99,7 @@ async def test_nursing_book_content_warning_login(
     await home.fill_password_field(rex_password)
     await home.click_continue_login()
 
-    # The "study tools" tour appears after login. It puts a click-blocking
+    # The "study tools" tour can appear after login. It puts a click-blocking
     # layer over the page and holds the scroll lock, so close it when it shows up.
     async def close_study_tools_tour(_locator):
         tour = nursing.study_tools_tour
@@ -125,18 +125,18 @@ async def test_nursing_book_content_warning_login(
 
     await page.wait_for_url("**/maternal-newborn-nursing/pages/1-introduction*")
 
-    # The content warning may not show for every account, so only the wait is optional
-    try:
-        await nursing.nursing_material_warning_dialog.wait_for(
-            state="visible", timeout=10_000
-        )
-        dialog_shown = True
-    except PlaywrightTimeoutError:
-        dialog_shown = False
-
-    # Outside the try, so a failed click fails the test instead of being hidden
-    if dialog_shown:
-        await nursing.dismiss_nursing_material_warning_dialog()
+    # Dismiss any Ok dialog that appears: the nursing content warning and the
+    # "free account required" notice both use the same Ok button.
+    ok_button = page.get_by_role("button", name="Ok", exact=True)
+    wait_ms = 10_000
+    for _ in range(3):
+        try:
+            await ok_button.wait_for(state="visible", timeout=wait_ms)
+        except PlaywrightTimeoutError:
+            break
+        await ok_button.click()
+        await expect(ok_button).to_be_hidden()
+        wait_ms = 3_000  # a second dialog would appear quickly, so don't wait long
 
     # Everything is dismissed once the scroll-lock overlay is gone
     overlay = page.locator("[data-testid='scroll-lock-overlay']")
