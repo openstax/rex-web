@@ -67,50 +67,59 @@ async def test_nursing_book_content_warning_signup(chrome_page_unlogged, base_ur
 async def test_nursing_book_content_warning_login(
     chrome_page_unlogged, base_url, rex_user, rex_password
 ):
+    page = chrome_page_unlogged
+    nursing = NursingBooks(page)
+    home = HomeRex(page)
 
-    # GIVEN: Playwright, chromium and the rex_base_url
-
-    # WHEN: The Home page is fully loaded for Maternal-newborn nursing
-    await chrome_page_unlogged.goto(f"{base_url}/subjects/nursing")
-    nursing = NursingBooks(chrome_page_unlogged)
-    home = HomeRex(chrome_page_unlogged)
-
-    await chrome_page_unlogged.keyboard.press("Escape")
+    await page.goto(f"{base_url}/subjects/nursing")
+    await page.keyboard.press("Escape")
 
     await nursing.click_get_the_maternal_newborn_book_link()
-
     await nursing.click_maternal_newborn_book_view_online_link()
     await nursing.click_nursing_content_warning_dialog_goto()
 
     # THEN: Content warning dialog opens and user can log in
-    await nursing.nursing_material_warning_dialog.wait_for(state="visible")
-    assert await nursing.nursing_material_warning_dialog.is_visible()
+    await expect(nursing.nursing_material_warning_dialog).to_be_visible()
+    await expect(nursing.nursing_content_warning_dialog_login).to_be_visible()
 
-    if await nursing.nursing_content_warning_dialog_login.is_visible():
-        await nursing.click_nursing_content_warning_dialog_login()
+    await nursing.click_nursing_content_warning_dialog_login()
 
-        await home.fill_user_field(rex_user)
-        await home.fill_password_field(rex_password)
+    await home.fill_user_field(rex_user)
+    await home.fill_password_field(rex_password)
+    await home.click_continue_login()
 
-        await home.click_continue_login()
+    await page.wait_for_url("**/maternal-newborn-nursing/pages/1-introduction*")
 
-        await chrome_page_unlogged.keyboard.press("Escape")
-
-        if await nursing.nursing_material_warning_dialog.is_visible():
-            await nursing.dismiss_nursing_material_warning_dialog()
-
-        assert (
-            "maternal-newborn-nursing/pages/1-introduction" in chrome_page_unlogged.url
+    # Dismiss the content warning if it shows; it may not for every account
+    try:
+        await nursing.nursing_material_warning_dialog.wait_for(
+            state="visible", timeout=10_000
         )
+        dialog_shown = True
+    except PlaywrightTimeoutError:
+        dialog_shown = False
 
-        await chrome_page_unlogged.locator(
-            "[data-testid='scroll-lock-overlay']"
-        ).wait_for(state="hidden")
+    if dialog_shown:
+        await nursing.dismiss_nursing_material_warning_dialog()
 
-        await chrome_page_unlogged.keyboard.press("Escape")
+    overlay = page.locator("[data-testid='scroll-lock-overlay']")
+    try:
+        await expect(overlay).to_be_hidden(timeout=30_000)
+    except AssertionError:
+        await page.screenshot(path="overlay_stuck_ci.png", full_page=True)
+        info = await page.evaluate(
+            """() => ({
+                url: location.href,
+                gate: !!document.querySelector('.login-gate-centered'),
+                dialogs: [...document.querySelectorAll('[role=dialog],[role=alertdialog]')]
+                    .map(d => (d.innerText || '').slice(0, 150)),
+                nudge: !!document.querySelector('[data-analytics-region*=Nudge]'),
+                loggedInMenu: !!document.querySelector('[data-testid=user-nav-toggle]'),
+                topElement: (document.elementFromPoint(innerWidth / 2, innerHeight / 2) || {}).outerHTML?.slice(0, 300),
+            })"""
+        )
+        print("OVERLAY DEBUG:", info)
+        raise
 
-        await home.click_logged_in_user_dropdown()
-        await expect(home.logout_link).to_be_visible()
-
-    else:
-        pytest.fail("Nursing content warning dialog is not visible")
+    await home.click_logged_in_user_dropdown()
+    assert await home.logout_link_is_visible()
