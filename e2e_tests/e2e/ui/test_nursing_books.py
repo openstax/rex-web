@@ -3,6 +3,8 @@ import pytest
 from e2e_tests.e2e.ui.pages.home import HomeRex
 from e2e_tests.e2e.ui.pages.nursingbooks import NursingBooks
 
+from playwright.async_api import expect
+
 
 @pytest.mark.asyncio
 async def test_nursing_book_content_warning_logged_in(chrome_page, base_url):
@@ -21,8 +23,7 @@ async def test_nursing_book_content_warning_logged_in(chrome_page, base_url):
     await nursing.click_nursing_content_warning_dialog_goto()
 
     # THEN: Content warning dialog opens with user already logged in
-    await nursing.nursing_material_warning_dialog.wait_for(state="visible")
-    assert await nursing.nursing_material_warning_dialog.is_visible()
+    await expect(nursing.nursing_material_warning_dialog).to_be_visible()
 
     await nursing.dismiss_nursing_material_warning_dialog()
 
@@ -51,8 +52,7 @@ async def test_nursing_book_content_warning_signup(chrome_page_unlogged, base_ur
     await nursing.click_nursing_content_warning_dialog_goto()
 
     # THEN: Content warning dialog opens and user can sign up
-    await nursing.nursing_material_warning_dialog.wait_for(state="visible")
-    assert await nursing.nursing_material_warning_dialog.is_visible()
+    await expect(nursing.nursing_material_warning_dialog).to_be_visible()
 
     if await nursing.nursing_content_warning_dialog_login.is_visible():
         await nursing.click_nursing_content_warning_dialog_create()
@@ -110,7 +110,7 @@ async def test_nursing_book_content_warning_login(
         await chrome_page_unlogged.keyboard.press("Escape")
 
         await home.click_logged_in_user_dropdown()
-        assert await home.logout_link_is_visible()
+        await expect(home.logout_link).to_be_visible()
 
     else:
         pytest.fail("Nursing content warning dialog is not visible")
