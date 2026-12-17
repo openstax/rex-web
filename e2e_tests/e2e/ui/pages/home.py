@@ -1,5 +1,3 @@
-import re
-
 import pytest
 
 from playwright.async_api import expect
@@ -50,7 +48,7 @@ class HomeRex:
 
     @pytest.mark.asyncio
     async def fill_highlights_option_edit_note_field(self, value):
-        await self.page.locator("textarea[placeholder='Add a note']").fill(value)
+        await self.page.get_by_placeholder("Add a note").fill(value)
 
     @pytest.mark.asyncio
     async def click_highlights_option_edit_save_button(self):
@@ -70,11 +68,9 @@ class HomeRex:
 
     # Book page navigation
 
-    @pytest.mark.asyncio
-    async def content_page_previous_next_page_bar_is_visible(self):
-        prevnext_locator = self.page.locator('[data-analytics-region="prev-next"]')
-        await prevnext_locator.scroll_into_view_if_needed()
-        return await prevnext_locator.is_visible()
+    @property
+    def content_page_previous_next_page_bar(self):
+        return self.page.locator('[data-analytics-region="prev-next"]')
 
     @pytest.mark.asyncio
     async def click_content_page_previous_link(self):
@@ -140,7 +136,7 @@ class HomeRex:
 
     @pytest.mark.asyncio
     async def click_continue_login(self):
-        await self.page.locator("input.primary").get_by_text("Continue").click()
+        await self.page.get_by_role("button", name="Continue").click()
 
     @property
     def logged_in_user_dropdown(self):
@@ -199,7 +195,7 @@ class HomeRex:
 
     @pytest.mark.asyncio
     async def select_text(self):
-        await self.page.locator("p:has-text('impact history')").select_text()
+        await self.page.locator("p").filter(has_text="impact history").select_text()
 
     @pytest.mark.asyncio
     async def click_astronomy_book_chapter93(self):
