@@ -100,61 +100,24 @@ async def test_nursing_book_content_warning_login(
     # The "study tools" tour can appear after login. It puts a click-blocking
     # layer over the page and holds the scroll lock, so close it when it shows up.
     async def close_study_tools_tour(_locator):
-        tour = nursing.study_tools_tour
-        # 1) Try Escape, which many tours support
         await page.keyboard.press("Escape")
         try:
-            await expect(tour).to_be_hidden(timeout=1_500)
-            return
+            await expect(nursing.study_tools_tour).to_be_hidden(timeout=1_500)
         except AssertionError:
-            pass
-        # 2) Otherwise click the first button-like element inside the tour
-        try:
-            await tour.locator(
+            await nursing.study_tools_tour.locator(
                 "button, [role='button'], [aria-label*='lose' i]"
             ).first.click(timeout=3_000)
-        except PlaywrightTimeoutError:
-            html = await tour.evaluate("el => el.outerHTML")
-            pytest.fail(
-                f"Could not close the study-tools tour. Its HTML:\n{html[:3000]}"
-            )
 
     await page.add_locator_handler(nursing.study_tools_tour, close_study_tools_tour)
 
     await page.wait_for_url("**/maternal-newborn-nursing/pages/1-introduction*")
 
-    # Dismiss any Ok dialog that appears: the nursing content warning and the
-    # "free account required" notice both use the same Ok button.
-    ok_button = page.get_by_role("button", name="Ok", exact=True)
-    wait_ms = 10_000
-    for _ in range(3):
-        try:
-            await ok_button.wait_for(state="visible", timeout=wait_ms)
-        except PlaywrightTimeoutError:
-            break
-        await ok_button.click()
-        await expect(ok_button).to_be_hidden()
-        wait_ms = 3_000  # a second dialog would appear quickly, so don't wait long
+    await nursing.dismiss_ok_dialogs()
 
     # Everything is dismissed once the scroll-lock overlay is gone
-    overlay = page.locator("[data-testid='scroll-lock-overlay']")
-    try:
-        await expect(overlay).to_be_hidden(timeout=30_000)
-    except AssertionError:
-        await page.screenshot(path="overlay_stuck_ci.png", full_page=True)
-        info = await page.evaluate(
-            """() => ({
-                url: location.href,
-                gate: !!document.querySelector('.login-gate-centered'),
-                dialogs: [...document.querySelectorAll('[role=dialog],[role=alertdialog]')]
-                    .map(d => (d.innerText || '').slice(0, 150)),
-                nudge: !!document.querySelector('[data-analytics-region*=Nudge]'),
-                clickBlocker: !!document.querySelector('.nudge-click-blocker'),
-                topElement: (document.elementFromPoint(innerWidth / 2, innerHeight / 2) || {}).outerHTML?.slice(0, 300),
-            })"""
-        )
-        print("OVERLAY DEBUG:", info)
-        raise
+    await expect(page.locator("[data-testid='scroll-lock-overlay']")).to_be_hidden(
+        timeout=30_000
+    )
 
     await home.click_logged_in_user_dropdown()
     await expect(home.logout_link).to_be_visible()

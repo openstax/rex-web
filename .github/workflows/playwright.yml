@@ -38,10 +38,3 @@ jobs:
         TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
         TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
       run: pytest --tb=long --showlocals --base-url="${BASE_URL:-https://staging.openstax.org}" --rex_user $TEST_USER_EMAIL --rex_password $TEST_USER_PASSWORD -vvv e2e
-    - name: Upload failure screenshots
-      if: failure()
-      uses: actions/upload-artifact@v4
-      with:
-        name: ui-failure-screenshots
-        path: e2e_tests/overlay_stuck_ci.png
-        if-no-files-found: ignore

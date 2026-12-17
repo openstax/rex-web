@@ -1,5 +1,6 @@
-import pytest
 import re
+
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError, expect
 
 
 class NursingBooks:
@@ -10,7 +11,6 @@ class NursingBooks:
     def nursing_content_warning_dialog_login(self):
         return self.page.get_by_test_id("navbar").get_by_test_id("nav-login")
 
-    @pytest.mark.asyncio
     async def click_nursing_content_warning_dialog_login(self):
         await self.page.get_by_test_id("centered-content-row").get_by_test_id(
             "nav-login"
@@ -26,26 +26,40 @@ class NursingBooks:
             ),
         )
 
-    async def dismiss_nursing_material_warning_dialog(self):
-        await self.page.get_by_role("button", name="Ok").click()
+    @property
+    def ok_button(self):
+        return self.page.get_by_role("button", name="Ok", exact=True)
 
-    @pytest.mark.asyncio
+    async def dismiss_nursing_material_warning_dialog(self):
+        await self.ok_button.click()
+
+    async def dismiss_ok_dialogs(self, max_dialogs=3):
+        """Dismiss every dialog with an Ok button: the nursing content warning
+        and the 'free account required' notice both use it. Either may or may
+        not show, so only the wait is optional."""
+        wait_ms = 10_000
+        for _ in range(max_dialogs):
+            try:
+                await self.ok_button.wait_for(state="visible", timeout=wait_ms)
+            except PlaywrightTimeoutError:
+                return
+            await self.ok_button.click()
+            await expect(self.ok_button).to_be_hidden()
+            wait_ms = 3_000  # a second dialog would appear quickly
+
     async def click_nursing_content_warning_dialog_create(self):
         await self.page.locator("a[href*='signup/student']").click()
 
-    @pytest.mark.asyncio
     async def click_get_the_maternal_newborn_book_link(self):
         get_book = self.page.locator("button#books\\/maternal-newborn-nursing-ddb")
         await get_book.scroll_into_view_if_needed()
         await get_book.click()
 
-    @pytest.mark.asyncio
     async def click_get_the_clinical_nursing_book_link(self):
         get_book2 = self.page.locator("button#books\\/clinical-nursing-skills-ddb")
         await get_book2.scroll_into_view_if_needed()
         await get_book2.click()
 
-    @pytest.mark.asyncio
     async def click_maternal_newborn_book_view_online_link(self):
         maternal_view = self.page.get_by_role("menuitem", name="View online")
         await maternal_view.scroll_into_view_if_needed()
