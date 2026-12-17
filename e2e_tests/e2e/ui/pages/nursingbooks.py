@@ -51,3 +51,7 @@ class NursingBooks:
         link = self.page.get_by_role("link", name="Go to your book")
         await link.wait_for(state="visible")
         await link.click()
+
+    @property
+    def study_tools_tour(self):
+        return self.page.locator("[data-analytics-region='Nudge Study Tools']")

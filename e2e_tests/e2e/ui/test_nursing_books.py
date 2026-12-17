@@ -64,6 +64,13 @@ async def test_nursing_book_content_warning_signup(chrome_page_unlogged, base_ur
         pytest.fail("Nursing content warning dialog is not visible")
 
 
+import pytest
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError, expect
+
+from e2e_tests.e2e.ui.pages.home import HomeRex
+from e2e_tests.e2e.ui.pages.nursingbooks import NursingBooks
+
+
 @pytest.mark.asyncio
 async def test_nursing_book_content_warning_login(
     chrome_page_unlogged, base_url, rex_user, rex_password
@@ -72,6 +79,9 @@ async def test_nursing_book_content_warning_login(
     nursing = NursingBooks(page)
     home = HomeRex(page)
 
+    # GIVEN: Playwright, chromium and the rex_base_url
+
+    # WHEN: The Home page is fully loaded for Maternal-newborn nursing
     await page.goto(f"{base_url}/subjects/nursing")
     await page.keyboard.press("Escape")
 
@@ -89,9 +99,33 @@ async def test_nursing_book_content_warning_login(
     await home.fill_password_field(rex_password)
     await home.click_continue_login()
 
+    # The "study tools" tour appears after login. It puts a click-blocking
+    # layer over the page and holds the scroll lock, so close it when it shows up.
+    async def close_study_tools_tour(_locator):
+        tour = nursing.study_tools_tour
+        # 1) Try Escape, which many tours support
+        await page.keyboard.press("Escape")
+        try:
+            await expect(tour).to_be_hidden(timeout=1_500)
+            return
+        except AssertionError:
+            pass
+        # 2) Otherwise click the first button-like element inside the tour
+        try:
+            await tour.locator(
+                "button, [role='button'], [aria-label*='lose' i]"
+            ).first.click(timeout=3_000)
+        except PlaywrightTimeoutError:
+            html = await tour.evaluate("el => el.outerHTML")
+            pytest.fail(
+                f"Could not close the study-tools tour. Its HTML:\n{html[:3000]}"
+            )
+
+    await page.add_locator_handler(nursing.study_tools_tour, close_study_tools_tour)
+
     await page.wait_for_url("**/maternal-newborn-nursing/pages/1-introduction*")
 
-    # Dismiss the content warning if it shows; it may not for every account
+    # The content warning may not show for every account, so only the wait is optional
     try:
         await nursing.nursing_material_warning_dialog.wait_for(
             state="visible", timeout=10_000
@@ -100,9 +134,11 @@ async def test_nursing_book_content_warning_login(
     except PlaywrightTimeoutError:
         dialog_shown = False
 
+    # Outside the try, so a failed click fails the test instead of being hidden
     if dialog_shown:
         await nursing.dismiss_nursing_material_warning_dialog()
 
+    # Everything is dismissed once the scroll-lock overlay is gone
     overlay = page.locator("[data-testid='scroll-lock-overlay']")
     try:
         await expect(overlay).to_be_hidden(timeout=30_000)
@@ -115,7 +151,7 @@ async def test_nursing_book_content_warning_login(
                 dialogs: [...document.querySelectorAll('[role=dialog],[role=alertdialog]')]
                     .map(d => (d.innerText || '').slice(0, 150)),
                 nudge: !!document.querySelector('[data-analytics-region*=Nudge]'),
-                loggedInMenu: !!document.querySelector('[data-testid=user-nav-toggle]'),
+                clickBlocker: !!document.querySelector('.nudge-click-blocker'),
                 topElement: (document.elementFromPoint(innerWidth / 2, innerHeight / 2) || {}).outerHTML?.slice(0, 300),
             })"""
         )
