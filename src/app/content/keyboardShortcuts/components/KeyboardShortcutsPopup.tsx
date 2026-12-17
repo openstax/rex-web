@@ -37,7 +37,7 @@ const KeyboardShortcutsPopup = () => {
       testId='keyboard-shortcuts-popup-wrapper'
       className='keyboard-shortcuts-popup-modal'
       zIndex={theme.zIndex.keyboardShortcutsPopup}
-      initialFocus='dialog'
+      initialFocus='panel'
       onClose={close}
     >
       <ShowKeyboardShortcuts />

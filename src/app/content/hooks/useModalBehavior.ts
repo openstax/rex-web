@@ -7,8 +7,8 @@ interface UseModalBehaviorOptions {
   /** Names the element that opened the modal, so focus can return to it (see `captureOpeningElement`). */
   modalId: string;
   onEsc: () => void;
-  /** What has focus when the modal opens. */
-  initialFocus?: 'closeButton' | 'dialog';
+  /** What has focus when the modal opens: the close button, or `modalRef`'s element. */
+  initialFocus?: 'closeButton' | 'panel';
 }
 
 /**
@@ -24,7 +24,7 @@ export const useModalBehavior = ({ modalId, onEsc, initialFocus = 'closeButton' 
   useTrapTabNavigation(modalRef);
 
   React.useEffect(() => {
-    if (initialFocus === 'dialog') {
+    if (initialFocus === 'panel') {
       modalRef.current?.focus();
     }
   }, [initialFocus]);
