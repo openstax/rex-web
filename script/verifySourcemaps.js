@@ -1,7 +1,6 @@
 const fs = require('fs')
 const path = require('path')
-const pify = require('pify')
-const glob = require('glob')
+const { glob } = require('glob')
 
 const jsGlobPattern = '../build/static/**/*.js'
 const sourcemapString = '//# sourceMappingURL='
@@ -9,7 +8,7 @@ const sourcemapString = '//# sourceMappingURL='
 const toRelPath = (file) => path.relative(process.cwd(), file)
 
 async function run() {
-    const files = await pify(glob)(path.join(__dirname, jsGlobPattern))
+    const files = await glob(path.join(__dirname, jsGlobPattern))
 
     for (const filename of files) {
         const contents = fs.readFileSync(filename, 'utf-8')
