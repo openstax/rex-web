@@ -28,11 +28,11 @@ async def test_highlights_page_unlogged(
         in await home.highlights_option_page.inner_text()
     )
 
-    assert await home.login_link.is_visible()
+    await expect(home.login_link).to_be_visible()
 
     await home.login_link.click()
 
-    assert await home.login_page.is_visible()
+    await expect(home.login_page).to_be_visible()
 
     await home.fill_user_field(rex_user)
     await home.fill_password_field(rex_password)
@@ -43,7 +43,7 @@ async def test_highlights_page_unlogged(
 
     assert "impact craters" in await chrome_page_unlogged.content()
 
-    assert await home.logged_in_user_dropdown_is_visible()
+    await expect(home.logged_in_user_dropdown).to_be_visible()
 
 
 @pytest.mark.asyncio
@@ -76,7 +76,7 @@ async def test_highlights_page_edit_note(chrome_page, base_url, book_slug, page_
 
     await chrome_page.keyboard.press("Escape")
 
-    assert not await home.small_highlighted_note_box_is_visible()
+    await expect(home.small_highlighted_note_box).to_be_hidden()
 
     await home.click_highlights_option()
 

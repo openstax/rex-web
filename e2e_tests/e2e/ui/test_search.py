@@ -1,6 +1,7 @@
 import pytest
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
+from playwright.async_api import expect
 
 
 @pytest.mark.asyncio
@@ -17,7 +18,7 @@ async def test_unsuccessful_search(
     await chrome_page.goto(f"{base_url}/books/{book_slug}/pages/{page_slug}")
     home = HomeRex(chrome_page)
 
-    assert home.content_search_field_is_visible
+    await expect(home.content_search_field).to_be_visible()
 
     await home.click_search()
 
@@ -27,16 +28,13 @@ async def test_unsuccessful_search(
 
     await chrome_page.keyboard.press("Enter")
 
-    assert (
-        "Sorry, no results found for "
-        in await home.search_result_is_visible.inner_text()
-    )
+    assert "Sorry, no results found for " in await home.search_result.inner_text()
 
-    assert "Preface" not in await home.book_toc_slideout_is_visible.inner_text()
+    assert "Preface" not in await home.book_toc_slideout.inner_text()
 
     await home.close_unsuccessful_search_result_sidebar()
 
-    assert "Preface" in await home.book_toc_slideout_is_visible.inner_text()
+    assert "Preface" in await home.book_toc_slideout.inner_text()
 
 
 @pytest.mark.asyncio
@@ -53,7 +51,7 @@ async def test_successful_search(
     await chrome_page.goto(f"{base_url}/books/{book_slug}/pages/{page_slug}")
     home = HomeRex(chrome_page)
 
-    assert home.content_search_field_is_visible
+    await expect(home.content_search_field).to_be_visible()
 
     await home.click_search()
 
@@ -63,16 +61,13 @@ async def test_successful_search(
 
     await chrome_page.keyboard.press("Enter")
 
-    assert "4 search results for " in await home.search_result_is_visible.inner_text()
+    assert "4 search results for " in await home.search_result.inner_text()
 
-    assert "“cannibal galaxy”" in await home.search_result_is_visible.inner_text()
+    assert "“cannibal galaxy”" in await home.search_result.inner_text()
 
     await home.close_successful_search_result_sidebar()
 
-    assert (
-        "4 search results for "
-        not in await home.book_toc_slideout_is_visible.inner_text()
-    )
+    assert "4 search results for " not in await home.book_toc_slideout.inner_text()
 
 
 @pytest.mark.asyncio
@@ -89,7 +84,7 @@ async def test_search_result(
     await chrome_page.goto(f"{base_url}/books/{book_slug}/pages/{page_slug}")
     home = HomeRex(chrome_page)
 
-    assert home.content_search_field_is_visible
+    await expect(home.content_search_field).to_be_visible()
 
     await home.click_search()
 
@@ -99,7 +94,7 @@ async def test_search_result(
 
     await chrome_page.keyboard.press("Enter")
 
-    assert "6.2 Telescopes Today" in await home.search_result_is_visible.inner_text()
+    assert "6.2 Telescopes Today" in await home.search_result.inner_text()
 
     await home.click_first_search_result()
 

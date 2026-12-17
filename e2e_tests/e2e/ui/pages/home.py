@@ -1,5 +1,3 @@
-import re
-
 import pytest
 
 from playwright.async_api import expect
@@ -19,7 +17,7 @@ class HomeRex:
     # Subjects homepage
 
     @property
-    def book_toc_slideout_is_visible(self):
+    def book_toc_slideout(self):
         return self.page.get_by_test_id("toc")
 
     @pytest.mark.asyncio
@@ -27,10 +25,6 @@ class HomeRex:
         await self.page.locator("a").get_by_text("Calculus Volume 1").click()
 
     # Highlights and Notes
-
-    @pytest.mark.asyncio
-    async def highlights_option_is_visible(self):
-        return await self.page.locator("#nudge-study-tools").is_visible()
 
     @pytest.mark.asyncio
     async def click_highlights_option(self):
@@ -54,7 +48,7 @@ class HomeRex:
 
     @pytest.mark.asyncio
     async def fill_highlights_option_edit_note_field(self, value):
-        await self.page.locator("textarea[placeholder='Add a note']").fill(value)
+        await self.page.get_by_placeholder("Add a note").fill(value)
 
     @pytest.mark.asyncio
     async def click_highlights_option_edit_save_button(self):
@@ -74,11 +68,9 @@ class HomeRex:
 
     # Book page navigation
 
-    @pytest.mark.asyncio
-    async def content_page_previous_next_page_bar_is_visible(self):
-        prevnext_locator = self.page.locator('[data-analytics-region="prev-next"]')
-        await prevnext_locator.scroll_into_view_if_needed()
-        return await prevnext_locator.is_visible()
+    @property
+    def content_page_previous_next_page_bar(self):
+        return self.page.locator('[data-analytics-region="prev-next"]')
 
     @pytest.mark.asyncio
     async def click_content_page_previous_link(self):
@@ -144,15 +136,11 @@ class HomeRex:
 
     @pytest.mark.asyncio
     async def click_continue_login(self):
-        await self.page.locator("input.primary").get_by_text("Continue").click()
+        await self.page.get_by_role("button", name="Continue").click()
 
-    @pytest.mark.asyncio
-    async def logged_in_user_dropdown_is_visible(self):
-        return (
-            await self.page.locator("div")
-            .get_by_test_id("user-nav-toggle")
-            .is_visible()
-        )
+    @property
+    def logged_in_user_dropdown(self):
+        return self.page.locator("div").get_by_test_id("user-nav-toggle")
 
     async def click_logged_in_user_dropdown(self):
         toggle = self.page.get_by_test_id("user-nav-toggle")
@@ -167,9 +155,9 @@ class HomeRex:
             await toggle.click()
             await expect(toggle).to_have_attribute("aria-expanded", "true")
 
-    @pytest.mark.asyncio
-    async def logout_link_is_visible(self):
-        return await self.page.get_by_role("menuitem", name="Log out").is_visible()
+    @property
+    def logout_link(self):
+        return self.page.get_by_role("menuitem", name="Log out")
 
     @pytest.mark.asyncio
     async def click_logout_link(self):
@@ -207,7 +195,7 @@ class HomeRex:
 
     @pytest.mark.asyncio
     async def select_text(self):
-        await self.page.locator("p:has-text('impact history')").select_text()
+        await self.page.locator("p").filter(has_text="impact history").select_text()
 
     @pytest.mark.asyncio
     async def click_astronomy_book_chapter93(self):
@@ -217,8 +205,9 @@ class HomeRex:
 
     # Highlight box and highlights
 
-    async def highlight_box_trash_icon_is_visible(self):
-        return await self.page.get_by_test_id("editcard-trash-icon").is_visible()
+    @property
+    def highlight_box_trash_icon(self):
+        return self.page.get_by_test_id("editcard-trash-icon")
 
     async def click_highlight_box_trash_icon(self):
         await self.page.get_by_test_id("editcard-trash-icon").click()
@@ -276,12 +265,10 @@ class HomeRex:
             has_text="notegreen"
         )
 
-    @pytest.mark.asyncio
-    async def small_highlighted_note_box_is_visible(self):
-        return (
-            await self.page.get_by_role("dialog")
-            .filter(has=self.page.get_by_label("Actions"))
-            .is_visible()
+    @property
+    def small_highlighted_note_box(self):
+        return self.page.get_by_role("dialog").filter(
+            has=self.page.get_by_label("Actions")
         )
 
     @pytest.mark.asyncio
@@ -318,10 +305,6 @@ class HomeRex:
         return self.page.locator("div").get_by_test_id("banner-body")
 
     @pytest.mark.asyncio
-    async def overlapping_highlights_message_is_visible(self):
-        return await self.page.locator("div").get_by_test_id("banner-body").is_visible()
-
-    @pytest.mark.asyncio
     async def click_new_chapter(self):
         await self.page.locator("div").get_by_text("The Origin of the Moon").click()
 
@@ -336,31 +319,21 @@ class HomeRex:
 
     # Unsaved highlight dialog
 
-    @pytest.mark.asyncio
-    async def unsaved_highlight_dialog_is_visible(self):
-        return (
-            await self.page.locator("div")
-            .get_by_text("Discard unsaved changes?")
-            .is_visible()
-        )
+    @property
+    def unsaved_highlight_dialog(self):
+        return self.page.locator("div").get_by_text("Discard unsaved changes?")
 
-    @pytest.mark.asyncio
-    async def unsaved_highlight_dialog_discard_button_is_visible(self):
-        return (
-            await self.page.locator("div")
-            .get_by_test_id("discard-changes")
-            .is_visible()
-        )
+    @property
+    def unsaved_highlight_dialog_discard_button(self):
+        return self.page.locator("div").get_by_test_id("discard-changes")
 
     @pytest.mark.asyncio
     async def click_discard_changes_button(self):
         await self.page.locator("div").get_by_test_id("discard-changes").click()
 
-    @pytest.mark.asyncio
-    async def unsaved_highlight_dialog_cancel_button_is_visible(self):
-        return (
-            await self.page.locator("div").get_by_test_id("cancel-discard").is_visible()
-        )
+    @property
+    def unsaved_highlight_dialog_cancel_button(self):
+        return self.page.locator("div").get_by_test_id("cancel-discard")
 
     @pytest.mark.asyncio
     async def click_cancel_changes_button(self):
@@ -379,23 +352,23 @@ class HomeRex:
     # Content search
 
     @property
-    def content_search_field_is_visible(self):
+    def content_search_field(self):
         return self.page.get_by_test_id("desktop-search-input")
 
     @pytest.mark.asyncio
     async def click_search(self):
-        await self.content_search_field_is_visible.click()
+        await self.content_search_field.click()
 
     @pytest.mark.asyncio
     async def fill_search_field(self, value):
-        await self.content_search_field_is_visible.fill(value)
+        await self.content_search_field.fill(value)
 
     @pytest.mark.asyncio
     async def click_search_magnifier_icon(self):
         await self.page.get_by_role("button", name="Search").click()
 
     @property
-    def search_result_is_visible(self):
+    def search_result(self):
         return self.page.get_by_test_id("search-results-sidebar")
 
     @pytest.mark.asyncio
@@ -408,7 +381,7 @@ class HomeRex:
 
     @pytest.mark.asyncio
     async def click_first_search_result(self):
-        await self.page.locator("details > ol > li > a:nth-child(2)").first.click()
+        await self.page.get_by_test_id("search-result").first.click()
 
     @pytest.mark.asyncio
     async def click_search_result(self):
