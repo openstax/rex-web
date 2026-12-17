@@ -18,9 +18,13 @@ class NursingBooks:
 
     @property
     def nursing_material_warning_dialog(self):
-        return self.page.locator(".content-warning-text",
-                                 has_text=re.compile(r"^This material is intended for "
-                                                     r"a post-secondary student audience", re.IGNORECASE))
+        return self.page.locator(
+            ".content-warning-text",
+            has_text=re.compile(
+                r"^This material is intended for " r"a post-secondary student audience",
+                re.IGNORECASE,
+            ),
+        )
 
     async def dismiss_nursing_material_warning_dialog(self):
         await self.page.get_by_role("button", name="Ok").click()
@@ -51,3 +55,14 @@ class NursingBooks:
         link = self.page.get_by_role("link", name="Go to your book")
         await link.wait_for(state="visible")
         await link.click()
+
+    @property
+    def study_tools_tour(self):
+        return self.page.locator("[data-analytics-region='Nudge Study Tools']")
+
+    @property
+    def study_tools_tour_close_button(self):
+        # The X may be a <button>, an <a>, or a div with a role, so match any of them
+        return self.study_tools_tour.locator(
+            "button, [role='button'], a, [aria-label*='lose' i]"
+        ).first

@@ -1,4 +1,5 @@
 import pytest
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError, expect
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
 from e2e_tests.e2e.ui.pages.nursingbooks import NursingBooks
@@ -94,20 +95,37 @@ async def test_nursing_book_content_warning_login(
 
         await home.click_continue_login()
 
-        await chrome_page_unlogged.keyboard.press("Escape")
+        # The "The study tools you need" tour can cover the content warning
+        # dialog and hold the scroll-lock overlay. Close it whenever it shows up.
+        async def close_study_tools_tour(_locator):
+            await nursing.study_tools_tour_close_button.click(timeout=5_000)
 
-        if await nursing.nursing_material_warning_dialog.is_visible():
+        await chrome_page_unlogged.add_locator_handler(
+            nursing.study_tools_tour, close_study_tools_tour
+        )
+
+        await chrome_page_unlogged.wait_for_url(
+            "**/maternal-newborn-nursing/pages/1-introduction*"
+        )
+
+        try:
+            await nursing.nursing_material_warning_dialog.wait_for(
+                state="visible", timeout=10_000
+            )
+            dialog_shown = True
+        except PlaywrightTimeoutError:
+            dialog_shown = False
+
+        if dialog_shown:
             await nursing.dismiss_nursing_material_warning_dialog()
 
         assert (
             "maternal-newborn-nursing/pages/1-introduction" in chrome_page_unlogged.url
         )
 
-        await chrome_page_unlogged.locator(
-            "[data-testid='scroll-lock-overlay']"
-        ).wait_for(state="hidden")
-
-        await chrome_page_unlogged.keyboard.press("Escape")
+        await expect(
+            chrome_page_unlogged.locator("[data-testid='scroll-lock-overlay']")
+        ).to_be_hidden(timeout=30_000)
 
         await home.click_logged_in_user_dropdown()
         assert await home.logout_link_is_visible()

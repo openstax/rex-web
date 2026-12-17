@@ -84,11 +84,7 @@ async def test_highlight_editbox_remains_open_when_clicked_inside(
 
     # THEN: Delete the created highlight
     await chrome_page.keyboard.press("Escape")
-
-    await home.click_highlights_option_page_menu()
-
-    await home.click_highlights_option_page_menu_delete()
-    await home.click_highlights_option_page_menu_delete_delete()
+    await home.delete_highlight_from_page_menu()
 
     assert (
         "You have no highlights in this book"

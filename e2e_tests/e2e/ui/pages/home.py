@@ -195,6 +195,11 @@ class HomeRex:
     async def double_click_text(self):
         await self.page.locator("p#eip-342").dblclick()
 
+    async def double_click_chemistry_text(self):
+        await self.page.locator("p").filter(
+            has_text="As described in the previous module"
+        ).dblclick()
+
     @pytest.mark.asyncio
     async def click_other_text(self):
         await self.page.locator("#fs-id1170323854379").click()
@@ -220,6 +225,10 @@ class HomeRex:
     async def highlight_box_trash_icon_is_visible(self):
         return await self.page.get_by_test_id("editcard-trash-icon").is_visible()
 
+    @property
+    def highlight_box_trash_icon(self):
+        return self.page.get_by_test_id("editcard-trash-icon")
+
     async def click_highlight_box_trash_icon(self):
         await self.page.get_by_test_id("editcard-trash-icon").click()
 
@@ -231,6 +240,24 @@ class HomeRex:
             "button",
             name=re.compile(r"click here to (create|edit) highlight", re.IGNORECASE),
         ).click()
+
+    @property
+    def closed_highlight_infobox(self):
+        # This element has 2 selector states, edit highlight and create highlight,
+        # so let's use a generic one
+        return self.page.get_by_role(
+            "button",
+            name=re.compile(r"click here to (create|edit) highlight", re.IGNORECASE),
+        )
+
+    @property
+    def next_equation(self):
+        return self.page.locator("mjx-container").filter(
+            has=self.page.locator(
+                'mjx-math[data-semantic-structure="(29 (20 (17 0 16 1) 2 (19 3 18 4)) 6 '
+                '(28 8 21 9 22 10 23 11 24 12 25 13 26 14 27 15))"]'
+            )
+        )
 
     @property
     def highlight_infobox(self):
@@ -271,6 +298,16 @@ class HomeRex:
         )
 
     @property
+    def highlights_option_text_color_check_yellow(self):
+        return self.page.get_by_test_id("color-indicator").filter(
+            has=self.page.locator('input[type="radio"][name="yellow"]')
+        )
+
+    @property
+    def yellow_color_input(self):
+        return self.highlights_option_text_color_check_yellow.locator("input")
+
+    @property
     def highlights_option_text_color_check_green(self):
         return self.page.locator(".highlight-content-wrapper").filter(
             has_text="notegreen"
@@ -283,6 +320,16 @@ class HomeRex:
             .filter(has=self.page.get_by_label("Actions"))
             .is_visible()
         )
+
+    @property
+    def small_highlight_box(self):
+        return self.page.get_by_role("dialog").filter(
+            has=self.page.get_by_label("Actions")
+        )
+
+    @property
+    def small_highlight_box_3dot_icon(self):
+        return self.page.get_by_role("button", name="Actions for highlighted text")
 
     @pytest.mark.asyncio
     async def click_small_highlight_box_dropdown(self):
@@ -309,9 +356,24 @@ class HomeRex:
             )
         )
 
+    @property
+    def yellow_highlighted_text_start(self):
+        # The tab stop inside the highlight: the screen-reader "Start ... highlight" note
+        return self.yellow_highlighted_text.get_by_role(
+            "note", name=re.compile(r"^Start (selected )?yellow highlight$")
+        )
+
     @pytest.mark.asyncio
     async def click_highlight_box_save_button(self):
         await self.page.locator("div").get_by_test_id("save").click()
+
+    @property
+    def highlight_box_save_button(self):
+        return self.page.get_by_test_id("save")
+
+    @property
+    def highlight_box_cancel_button(self):
+        return self.page.get_by_test_id("cancel")
 
     @property
     def overlapping_highlights_message(self):
@@ -455,9 +517,24 @@ class HomeRex:
 
     # Highlight deletion
 
-    async def delete_existing_highlight(self):
-        """Opens the Highlights tab, then deletes the highlight via its page menu."""
-        await self.click_highlights_option()
+    async def delete_highlight_from_page_menu(self):
+        """Deletes the highlight via the page menu. The Highlights panel must be already open."""
         await self.click_highlights_option_page_menu()
         await self.click_highlights_option_page_menu_delete()
         await self.click_highlights_option_page_menu_delete_delete()
+
+    async def delete_existing_highlight(
+        self, open_highlights: bool = True, discard_changes: bool = False
+    ):
+        """Deletes the highlight via the Highlights page menu.
+
+        open_highlights=False: the Highlights panel is already open, so don't click
+            the option again (clicking it a second time could close the panel).
+        discard_changes=True: there is an unsaved note; leaving the highlight box
+            asks to discard changes first.
+        """
+        if open_highlights:
+            await self.click_highlights_option()
+        if discard_changes:
+            await self.click_discard_changes_button()
+        await self.delete_highlight_from_page_menu()
