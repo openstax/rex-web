@@ -16,10 +16,10 @@ import { assertDefined, assertWindow } from './app/utils';
 import config from './config';
 import './content.css';
 import createArchiveLoader from './gateways/createArchiveLoader';
+import createAssessmentsClient from './gateways/createAssessmentsClient';
 import createBookConfigLoader from './gateways/createBookConfigLoader';
 import createHighlightClient from './gateways/createHighlightClient';
 import createOSWebLoader from './gateways/createOSWebLoader';
-import createPracticeQuestionsLoader from './gateways/createPracticeQuestionsLoader';
 import createRequestAuth from './gateways/createRequestAuth';
 import createSearchClient from './gateways/createSearchClient';
 import createUserLoader from './gateways/createUserLoader';
@@ -61,11 +61,11 @@ const app = createApp({
   initialState: window.__PRELOADED_STATE__,
   services: {
     archiveLoader: createArchiveLoader(),
+    assessmentsClient: createAssessmentsClient(requestAuth.getAuthorizedFetchConfig),
     bookConfigLoader: createBookConfigLoader(),
     config,
     highlightClient: createHighlightClient(highlightsUrl, requestAuth.getAuthorizedFetchConfig),
     osWebLoader: createOSWebLoader(osWebUrl),
-    practiceQuestionsLoader: createPracticeQuestionsLoader(),
     prerenderedContent: mainContent ? mainContent.innerHTML : undefined,
     searchClient: createSearchClient(searchUrl),
     sessionCredential,

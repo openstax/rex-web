@@ -146,5 +146,23 @@ describe('create app', () => {
         .toJSON();
       expect(tree).toMatchSnapshot();
     });
+
+    it('shows that the session expired instead of the app, inside the app\'s providers', () => {
+      createApp = require('./index').default;
+      const app = createApp({
+        initialEntries: [
+          {code: 404, page: {route: notFound}},
+        ],
+        services,
+      });
+      const { receiveSessionExpired } = require('./auth/actions');
+
+      const component = renderer.create(<app.container />);
+      renderer.act(() => {
+        app.store.dispatch(receiveSessionExpired());
+      });
+
+      expect(JSON.stringify(component.toJSON())).toContain('Your session has expired.');
+    });
   });
 });

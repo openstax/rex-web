@@ -2,7 +2,7 @@ import { Window } from '@openstax/types/lib.dom';
 import type { JsonCompatibleStruct } from '@openstax/ts-utils/routing';
 import { useServices } from '../context/Services';
 import { removeQueryParams } from '../utils/removeQueryParams';
-import { decodeToken, hasSubject, isExpired, LaunchToken } from './launchToken';
+import { decodeToken, hasSubject, LaunchToken } from './launchToken';
 
 // What authorizes requests to our APIs, and where the user comes from
 export type SessionCredential =
@@ -42,10 +42,11 @@ const tokenStorage = {
   },
 };
 
-// Empty, invalid and expired tokens, and tokens without a subject, are no token
+// Empty and invalid tokens, and tokens without a subject, are no token. An expired token is still the session's
+// token: its session expired (see auth/hooks/receiveUnauthenticated), rather than falling back to the cookie.
 const readToken = (tokenString: string | null): LaunchToken | undefined => {
   const tokenData = tokenString ? decodeToken(tokenString) : undefined;
-  return tokenString && tokenData && hasSubject(tokenData) && !isExpired(tokenData)
+  return tokenString && tokenData && hasSubject(tokenData)
     ? {tokenString, tokenData}
     : undefined;
 };
@@ -59,8 +60,9 @@ const launchSession = (launchToken: LaunchToken | undefined): SessionCredential 
  * - `auth` (an Accounts token) wins when present, since it's what older Assignable links use. It stays in the url,
  *   so the session survives a reload. A launch token alongside it is kept for its claims, but isn't stored.
  * - otherwise a `t` in the url decides: a valid launch token is the credential and is stored for this tab, so the
- *   session survives a reload (eg. after saving consent); an empty, invalid or expired one means no launch session.
- * - with neither, the stored launch token is used unless it has expired.
+ *   session survives a reload (eg. after saving consent); an empty or invalid one means no launch session.
+ * - with neither, the stored launch token is used, even once it has expired: the launch is tied to the tab, so its
+ *   session expires instead of becoming the cookie's.
  * `auth=embedded` isn't a token (it asks the parent window for the user), so it's ignored here.
  * `t` is removed from the url, which makes it harder to share by accident, eg. by copying the address bar.
  */

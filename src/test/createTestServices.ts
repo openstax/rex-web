@@ -3,7 +3,7 @@ import { createMemoryHistory } from 'history';
 import config from '../config';
 import type { SessionCredential } from '../app/auth/credentials';
 import createHighlightClient from '../gateways/createHighlightClient';
-import createPracticeQuestionsLoader from '../gateways/createPracticeQuestionsLoader';
+import createAssessmentsClient from '../gateways/createAssessmentsClient';
 import analytics from '../helpers/analytics';
 import FontCollector from '../helpers/FontCollector';
 import PromiseCollector from '../helpers/PromiseCollector';
@@ -21,6 +21,7 @@ jest.mock('@openstax/highlighter/dist/api');
 export const createTestServices = (args?: {prefetchResolutions: boolean}) => ({
   analytics,
   archiveLoader: mockArchiveLoader(),
+  assessmentsClient: createAssessmentsClient(),
   bookConfigLoader: mockbookConfigLoader(),
   config,
   fontCollector: new FontCollector(),
@@ -28,7 +29,6 @@ export const createTestServices = (args?: {prefetchResolutions: boolean}) => ({
   history: createMemoryHistory(),
   intl: {current: createIntl('en')},
   osWebLoader: mockOsWebLoader(),
-  practiceQuestionsLoader: createPracticeQuestionsLoader(),
   promiseCollector: new PromiseCollector(),
   searchClient: new SearchApi(),
   sessionCredential: {type: 'cookie'} as SessionCredential,

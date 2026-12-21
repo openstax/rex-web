@@ -14,6 +14,7 @@ const {
   SEARCH_URL,
   HIGHLIGHTS_URL,
   ACCOUNTS_URL,
+  ASSESSMENTS_URL,
   REACT_APP_ACCOUNTS_URL,
   REACT_APP_IMAGE_CDN_URL,
   REACT_APP_SEARCH_URL,
@@ -32,6 +33,9 @@ const archiveLoader = createArchiveLoader({
   archivePrefix: ARCHIVE_URL
 });
 const osWebLoader = createOSWebLoader(`${OS_WEB_URL}${REACT_APP_OS_WEB_API_URL}`);
+
+// environment.development.json's assessments_api
+const ASSESSMENTS_LOCAL_PATH = '/apps/assessments';
 
 const archivePaths = [
   '/apps/archive',
@@ -188,6 +192,16 @@ function highlightsProxy(app) {
   }));
 }
 
+// local dev only: assessments only allows openstax.org origins, and the accounts cookie is on localhost here
+function assessmentsProxy(app) {
+  if (!ASSESSMENTS_URL) { return; }
+  app.use(createProxyMiddleware(ASSESSMENTS_LOCAL_PATH, {
+    target: ASSESSMENTS_URL,
+    changeOrigin: true,
+    pathRewrite: {[`^${ASSESSMENTS_LOCAL_PATH}`]: ''},
+  }));
+}
+
 function osWebApiProxy(app) {
   app.use(createProxyMiddleware(REACT_APP_OS_WEB_API_URL, {
     target: OS_WEB_URL,
@@ -256,6 +270,7 @@ async function setupProxy(app) {
   imageCdnProxy(app);
   searchProxy(app);
   highlightsProxy(app);
+  assessmentsProxy(app);
   osWebApiProxy(app);
   stubEnvironment(app);
   stubRedirects(app);

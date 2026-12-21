@@ -6,6 +6,7 @@ import { State } from './types';
 
 export const initialState = {
   established: false,
+  sessionExpired: false,
   user: undefined,
 };
 
@@ -15,6 +16,8 @@ const reducer: Reducer<State, AnyAction> = (state = initialState, action) => {
       return {...state, user: action.payload, established: true};
     case getType(actions.receiveLoggedOut):
       return {...state, user: undefined, established: true};
+    case getType(actions.receiveSessionExpired):
+      return {...state, sessionExpired: true};
     default:
       return state;
   }
