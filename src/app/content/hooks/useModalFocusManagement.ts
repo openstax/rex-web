@@ -15,8 +15,8 @@ function closeButtonRef(element: HTMLElement | null) {
 /**
  * Focus management for a modal, following WCAG:
  * - `closeButtonRef` focuses the close button when it mounts.
- * - When the modal closes or unmounts, focus returns to the element that opened it. The opener
- *   is the element recorded by `captureOpeningElement(modalId)`.
+ * - When the modal closes, or unmounts while open, focus returns to the element that opened it.
+ *   The opener is the element recorded by `captureOpeningElement(modalId)`.
  */
 export const useModalFocusManagement = ({
   modalId,
