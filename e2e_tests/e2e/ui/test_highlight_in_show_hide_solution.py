@@ -32,7 +32,7 @@ async def test_highlight_not_saved_in_show_hide_solution(
     # THEN: Double click text in solution dropdown
     await chrome_page.locator("#fs-id1165134108431").dblclick()
 
-    assert await home.highlight_infobox.is_visible()
+    await expect(home.highlight_infobox).to_be_visible()
 
     await home.oneclick_highlight_infobox()
 
@@ -46,7 +46,7 @@ async def test_highlight_not_saved_in_show_hide_solution(
     # THEN: Solution dialog opens
     await home.click_show_hide_solution_link()
 
-    assert await home.highlight_infobox.is_visible()
+    await expect(home.highlight_infobox).to_be_visible()
 
     # THEN: Double click text in solution dropdown
     await chrome_page.locator("#fs-id1165134108431").dblclick()
@@ -62,7 +62,7 @@ async def test_highlight_not_saved_in_show_hide_solution(
 
     await home.click_show_hide_solution_link()
 
-    assert await home.highlight_infobox.is_visible()
+    await expect(home.highlight_infobox).to_be_visible()
 
     # THEN: Delete existing highlight
     await home.click_highlights_option()
@@ -108,12 +108,12 @@ async def test_highlight_saved_in_show_hide_solution(
 
     await home.click_highlight_box_save_button()
 
-    assert await home.small_highlighted_note_box_is_visible()
+    await expect(home.small_highlighted_note_box).to_be_visible()
 
     # THEN: Solutions dialog closes
     await home.click_show_hide_solution_link()
 
-    assert not await home.small_highlighted_note_box_is_visible()
+    await expect(home.small_highlighted_note_box).to_be_hidden()
 
     # THEN: Solutions dialog opens
     await home.click_show_hide_solution_link()
@@ -131,11 +131,11 @@ async def test_highlight_saved_in_show_hide_solution(
     # another click closes it
     await home.click_show_hide_solution_link()
 
-    assert await home.small_highlighted_note_box_is_visible()
+    await expect(home.small_highlighted_note_box).to_be_visible()
 
     await home.click_show_hide_solution_link()
 
-    assert not await home.small_highlighted_note_box_is_visible()
+    await expect(home.small_highlighted_note_box).to_be_hidden()
 
     # THEN: Delete existing highlights
     await home.delete_existing_highlight()

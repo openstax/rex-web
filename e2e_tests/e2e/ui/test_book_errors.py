@@ -3,6 +3,7 @@ import pytest
 import requests
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
+from playwright.async_api import expect
 
 
 @pytest.mark.parametrize("book_slug, page_slug", [("biolgy", "preface")])
@@ -55,8 +56,7 @@ async def test_incorrect_subject(chrome_page, base_url, subjects):
     home = HomeRex(chrome_page)
 
     # THEN: Error page is shown
-    await home.subjects_error_page.wait_for(state="visible")
-    assert await home.subjects_error_page.is_visible()
+    await expect(home.subjects_error_page).to_be_visible()
 
     # THEN: User can get to book subjects page
     await home.click_view_all_subjects_link()
@@ -64,8 +64,7 @@ async def test_incorrect_subject(chrome_page, base_url, subjects):
     await chrome_page.wait_for_url("**/subjects**")
     assert "openstax.org/subjects" in chrome_page.url
 
-    await home.subject_listing_book.wait_for(state="visible")
-    assert await home.subject_listing_book.is_visible()
+    await expect(home.subject_listing_book).to_be_visible()
 
 
 @pytest.mark.parametrize(
