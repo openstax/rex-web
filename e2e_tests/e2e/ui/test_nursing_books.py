@@ -1,5 +1,5 @@
 import pytest
-from playwright.async_api import TimeoutError as PlaywrightTimeoutError, expect
+from playwright.async_api import expect
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
 from e2e_tests.e2e.ui.pages.nursingbooks import NursingBooks
@@ -62,13 +62,6 @@ async def test_nursing_book_content_warning_signup(chrome_page_unlogged, base_ur
         pytest.fail("Nursing content warning dialog is not visible")
 
 
-import pytest
-from playwright.async_api import TimeoutError as PlaywrightTimeoutError, expect
-
-from e2e_tests.e2e.ui.pages.home import HomeRex
-from e2e_tests.e2e.ui.pages.nursingbooks import NursingBooks
-
-
 @pytest.mark.asyncio
 async def test_nursing_book_content_warning_login(
     chrome_page_unlogged, base_url, rex_user, rex_password
@@ -100,13 +93,7 @@ async def test_nursing_book_content_warning_login(
     # The "study tools" tour can appear after login. It puts a click-blocking
     # layer over the page and holds the scroll lock, so close it when it shows up.
     async def close_study_tools_tour(_locator):
-        await page.keyboard.press("Escape")
-        try:
-            await expect(nursing.study_tools_tour).to_be_hidden(timeout=1_500)
-        except AssertionError:
-            await nursing.study_tools_tour.locator(
-                "button, [role='button'], [aria-label*='lose' i]"
-            ).first.click(timeout=3_000)
+        await nursing.study_tools_tour_close_button.click(timeout=3_000)
 
     await page.add_locator_handler(nursing.study_tools_tour, close_study_tools_tour)
 

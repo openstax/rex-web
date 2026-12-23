@@ -73,3 +73,7 @@ class NursingBooks:
     @property
     def study_tools_tour(self):
         return self.page.locator("[data-analytics-region='Nudge Study Tools']")
+
+    @property
+    def study_tools_tour_close_button(self):
+        return self.page.locator("[aria-label='close overlay']")
