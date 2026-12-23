@@ -23,20 +23,20 @@ async def test_login_to_highlight_dialog(
 
     await home.double_click_text()
 
-    assert await home.small_login_box.is_visible()
+    await expect(home.small_login_box).to_be_visible()
 
     await chrome_page_unlogged.keyboard.press("Escape")
 
-    assert not await home.small_login_box.is_visible()
+    await expect(home.small_login_box).to_be_hidden()
 
     await home.double_click_text()
 
-    assert await home.small_login_box.is_visible()
+    await expect(home.small_login_box).to_be_visible()
 
     # THEN: Clicking Cancel button dismisses the small login box
     await home.click_small_login_box_cancel()
 
-    assert not await home.small_login_box.is_visible()
+    await expect(home.small_login_box).to_be_hidden()
 
     await home.double_click_text()
 
@@ -53,7 +53,7 @@ async def test_login_to_highlight_dialog(
 
     await home.double_click_text()
 
-    assert await home.highlight_infobox.is_visible()
+    await expect(home.highlight_infobox).to_be_visible()
 
     await chrome_page_unlogged.keyboard.press("Enter")
 

@@ -42,4 +42,4 @@ async def test_small_highlight_box_delete_note(
 
     await expect(home.yellow_highlighted_text.first).not_to_be_visible()
 
-    assert not await home.small_highlighted_note_box_is_visible()
+    await expect(home.small_highlighted_note_box).to_be_hidden()

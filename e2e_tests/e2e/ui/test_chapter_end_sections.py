@@ -5,6 +5,8 @@ import pytest
 from e2e_tests.e2e.ui.pages.chapterend import PracticeTest
 from e2e_tests.e2e.ui.pages.chapterend import SummaryMultiChoice
 
+from playwright.async_api import expect
+
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
@@ -22,16 +24,16 @@ async def test_math_practice_tests(chrome_page, base_url, book_slug, page_slug):
     # THEN: Exercises and Practice Test links are visible (only in some math books)
     await practicetest.exercises_icon.click()
 
-    assert await practicetest.practice_test_icon.is_visible()
+    await expect(practicetest.practice_test_icon).to_be_visible()
 
     await practicetest.practice_test_icon.click()
 
     await chrome_page.keyboard.press("Escape")
 
     # THEN: Practice test page opens and contains exercises, tables, figures
-    assert await practicetest.practice_test_page_title.is_visible()
+    await expect(practicetest.practice_test_page_title).to_be_visible()
 
-    assert await practicetest.practice_test_page.is_visible()
+    await expect(practicetest.practice_test_page).to_be_visible()
     assert await practicetest.practice_test_exercise.count() > 0
 
     await practicetest.practice_test_exercise_link.click()
@@ -39,22 +41,22 @@ async def test_math_practice_tests(chrome_page, base_url, book_slug, page_slug):
     # THEN: Exercise, table and figure links work
     assert "chapter-4" in chrome_page.url and "solution" in chrome_page.url
 
-    assert await practicetest.chapter_answer_key_page.is_visible()
+    await expect(practicetest.chapter_answer_key_page).to_be_visible()
 
     await chrome_page.go_back()
 
     await practicetest.practice_test_table_link.click()
 
-    assert await practicetest.practice_test_table_image.is_visible()
+    await expect(practicetest.practice_test_table_image).to_be_visible()
 
-    assert await practicetest.practice_test_page.is_visible()
+    await expect(practicetest.practice_test_page).to_be_visible()
     assert await practicetest.practice_test_exercise.count() > 0
 
     await practicetest.practice_test_figure_link.click()
 
-    assert await practicetest.practice_test_figure_image.is_visible()
+    await expect(practicetest.practice_test_figure_image).to_be_visible()
 
-    assert await practicetest.practice_test_page.is_visible()
+    await expect(practicetest.practice_test_page).to_be_visible()
     assert await practicetest.practice_test_exercise.count() > 0
 
 
@@ -77,7 +79,7 @@ async def test_accounting_summary_section(chrome_page, base_url, book_slug, page
 
     await chrome_page.keyboard.press("Escape")
 
-    assert await summarymultichoice.summary_section_page.is_visible()
+    await expect(summarymultichoice.summary_section_page).to_be_visible()
 
     await summarymultichoice.summary_section_chapter_link.click()
 
@@ -113,7 +115,7 @@ async def test_accounting_multiple_choice_section(
 
     await chrome_page.keyboard.press("Escape")
 
-    assert await summarymultichoice.multiple_choice_section_page.is_visible()
+    await expect(summarymultichoice.multiple_choice_section_page).to_be_visible()
 
     await summarymultichoice.multiple_choice_section_chapter_link.click()
 
@@ -149,7 +151,7 @@ async def test_accounting_questions_section(
 
     await chrome_page.keyboard.press("Escape")
 
-    assert await summarymultichoice.questions_section_page.is_visible()
+    await expect(summarymultichoice.questions_section_page).to_be_visible()
 
     await summarymultichoice.questions_section_chapter_link.click()
 
@@ -184,7 +186,7 @@ async def test_accounting_exercise_set_section(
 
     await chrome_page.keyboard.press("Escape")
 
-    assert await summarymultichoice.exercise_set_section_page.is_visible()
+    await expect(summarymultichoice.exercise_set_section_page).to_be_visible()
 
     await summarymultichoice.exercise_set_section_chapter_link.click()
 
@@ -218,7 +220,7 @@ async def test_accounting_problem_set_section(
 
     await chrome_page.keyboard.press("Escape")
 
-    assert await summarymultichoice.problem_set_section_page.is_visible()
+    await expect(summarymultichoice.problem_set_section_page).to_be_visible()
 
     await summarymultichoice.problem_set_section_chapter_link.click()
 
@@ -252,7 +254,7 @@ async def test_accounting_thought_provokers_section(
 
     await chrome_page.keyboard.press("Escape")
 
-    assert await summarymultichoice.tprovokers_section_page.is_visible()
+    await expect(summarymultichoice.tprovokers_section_page).to_be_visible()
 
     await summarymultichoice.tprovokers_section_chapter_link.click()
 
