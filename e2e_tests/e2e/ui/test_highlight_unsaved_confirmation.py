@@ -34,19 +34,19 @@ async def test_highlight_unsaved_confirmation_on_chapter_change(
     await home.click_new_chapter()
 
     # THEN: Click another chapter with unsaved highlights and confirmation dialog pops up
-    assert await home.unsaved_highlight_dialog_is_visible()
-    assert await home.unsaved_highlight_dialog_discard_button_is_visible()
-    assert await home.unsaved_highlight_dialog_cancel_button_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_visible()
+    await expect(home.unsaved_highlight_dialog_discard_button).to_be_visible()
+    await expect(home.unsaved_highlight_dialog_cancel_button).to_be_visible()
 
     await home.click_cancel_changes_button()
 
-    assert not await home.unsaved_highlight_dialog_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_hidden()
 
     # THEN: Escape key has to be pressed twice to dismiss both the edit and info boxes
     await chrome_page.keyboard.press("Escape")
     await chrome_page.keyboard.press("Escape")
 
-    assert not await home.highlight_box_trash_icon_is_visible()
+    await expect(home.highlight_box_trash_icon).to_be_hidden()
 
     await chrome_page.keyboard.press("Enter")
 
@@ -93,25 +93,25 @@ async def test_highlight_unsaved_confirmation_on_previous_next_page_change(
     # and confirmation dialog pops up
     await home.click_content_page_next_link()
 
-    assert await home.unsaved_highlight_dialog_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_visible()
 
     await home.click_cancel_changes_button()
 
-    assert not await home.unsaved_highlight_dialog_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_hidden()
 
     await home.click_content_page_previous_link()
 
-    assert await home.unsaved_highlight_dialog_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_visible()
 
     await home.click_cancel_changes_button()
 
-    assert not await home.unsaved_highlight_dialog_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_hidden()
 
     await home.fill_highlight_box_note_field("autotest highlight-2")
 
     await home.click_highlight_box_save_button()
 
-    assert await home.small_highlighted_note_box_is_visible()
+    await expect(home.small_highlighted_note_box).to_be_visible()
 
     # THEN: Delete existing highlights
     await home.delete_existing_highlight()
@@ -147,7 +147,7 @@ async def test_highlight_unsaved_confirmation_on_small_highlight_dialog(
 
     await home.click_highlight_box_save_button()
 
-    assert home.small_highlighted_note_box_is_visible
+    await expect(home.small_highlighted_note_box).to_be_visible()
 
     # THEN: Click next page, then click previous page link
     # with unsaved highlights and confirmation dialog pops up
@@ -160,20 +160,20 @@ async def test_highlight_unsaved_confirmation_on_small_highlight_dialog(
 
     await home.click_content_page_next_link()
 
-    assert await home.unsaved_highlight_dialog_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_visible()
 
     await home.click_cancel_changes_button()
 
-    assert not await home.unsaved_highlight_dialog_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_hidden()
 
     await home.click_content_page_previous_link()
 
-    assert await home.unsaved_highlight_dialog_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_visible()
 
     await home.click_discard_changes_button()
 
-    assert not await home.unsaved_highlight_dialog_is_visible()
-    assert not await home.small_highlighted_note_box_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_hidden()
+    await expect(home.small_highlighted_note_box).to_be_hidden()
 
     await home.click_highlights_option()
 

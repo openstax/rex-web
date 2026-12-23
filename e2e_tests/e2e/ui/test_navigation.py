@@ -1,6 +1,7 @@
 import pytest
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
+from playwright.async_api import expect
 
 
 @pytest.mark.asyncio
@@ -17,7 +18,8 @@ async def test_previous_link_hidden_on_first_page(
 
     # THEN: Book page opens on the first page
 
-    assert await home.content_page_previous_next_page_bar_is_visible()
+    await home.content_page_previous_next_page_bar.scroll_into_view_if_needed()
+    await expect(home.content_page_previous_next_page_bar).to_be_visible()
 
     first_page = chrome_page.url
 
@@ -27,7 +29,8 @@ async def test_previous_link_hidden_on_first_page(
 
     await chrome_page.keyboard.press("Escape")
 
-    assert await home.content_page_previous_next_page_bar_is_visible()
+    await home.content_page_previous_next_page_bar.scroll_into_view_if_needed()
+    await expect(home.content_page_previous_next_page_bar).to_be_visible()
 
     assert first_page != next_page
 
@@ -54,7 +57,8 @@ async def test_next_link_hidden_on_last_page(
 
     # THEN: Book page opens on the last page
 
-    assert await home.content_page_previous_next_page_bar_is_visible()
+    await home.content_page_previous_next_page_bar.scroll_into_view_if_needed()
+    await expect(home.content_page_previous_next_page_bar).to_be_visible()
 
     first_page = chrome_page.url
 

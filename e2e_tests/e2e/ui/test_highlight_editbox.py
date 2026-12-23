@@ -23,7 +23,7 @@ async def test_highlight_editbox_opens_on_one_click(
 
     await home.double_click_text()
 
-    assert await home.highlight_infobox.is_visible()
+    await expect(home.highlight_infobox).to_be_visible()
 
     await home.oneclick_highlight_infobox()
 
@@ -31,7 +31,7 @@ async def test_highlight_editbox_opens_on_one_click(
 
     await expect(home.highlight_box_colors).to_be_visible()
 
-    assert await home.highlight_box_trash_icon_is_visible()
+    await expect(home.highlight_box_trash_icon).to_be_visible()
 
     await home.click_highlight_box_trash_icon()
 
@@ -62,7 +62,7 @@ async def test_highlight_editbox_remains_open_when_clicked_inside(
 
     await home.double_click_text()
 
-    assert await home.highlight_infobox.is_visible()
+    await expect(home.highlight_infobox).to_be_visible()
 
     await home.oneclick_highlight_infobox()
 

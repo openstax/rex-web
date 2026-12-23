@@ -1,6 +1,7 @@
 import pytest
 
 from e2e_tests.e2e.ui.pages.home import HomeRex
+from playwright.async_api import expect
 
 import requests
 
@@ -50,8 +51,8 @@ async def test_logged_and_unlogged_page_content(
 
     assert "impact craters" in await chrome_page_unlogged.content()
 
-    assert await home.logged_in_user_dropdown_is_visible()
+    await expect(home.logged_in_user_dropdown).to_be_visible()
 
     await home.click_logged_in_user_dropdown()
 
-    assert await home.logout_link_is_visible()
+    await expect(home.logout_link).to_be_visible()

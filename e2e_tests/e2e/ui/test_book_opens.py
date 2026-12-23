@@ -5,6 +5,7 @@ from e2e_tests.e2e.ui.pages.home import HomeRex
 import requests
 
 from playwright.async_api import TimeoutError
+from playwright.async_api import expect
 
 
 @pytest.mark.asyncio
@@ -26,7 +27,7 @@ async def test_book_opens(chrome_page, base_url):
     # THEN: Books details page opens
     assert "calculus-volume-1" in new_tab.url
 
-    assert await new_tab.locator(".order-print-copy").is_visible()
+    await expect(new_tab.locator(".order-print-copy")).to_be_visible()
 
     await new_tab.get_by_text("View online").click()
 
@@ -41,7 +42,7 @@ async def test_book_opens(chrome_page, base_url):
 
         await new_tab.get_by_text("Go to your ").click()
 
-        assert await new_tab.get_by_text("Table of contents").is_visible()
+        await expect(new_tab.get_by_text("Table of contents")).to_be_visible()
 
 
 @pytest.mark.asyncio
@@ -74,4 +75,6 @@ async def test_book_content_portal_opens(chrome_page, base_url):
     new_tab_code = requests.head(new_tab.url)
     assert 200 == new_tab_code.status_code
 
-    assert await new_tab.get_by_role("heading", name="Table of contents").is_visible()
+    await expect(
+        new_tab.get_by_role("heading", name="Table of contents")
+    ).to_be_visible()

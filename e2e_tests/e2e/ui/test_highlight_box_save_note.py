@@ -34,7 +34,7 @@ async def test_highlight_box_save_note(
 
     await home.click_highlight_box_save_button()
 
-    assert await home.small_highlighted_note_box_is_visible()
+    await expect(home.small_highlighted_note_box).to_be_visible()
 
     await home.click_highlights_option()
 
@@ -64,7 +64,7 @@ async def test_overlapping_highlights(
     await home.select_text()
     await home.double_click_text()
 
-    assert await home.overlapping_highlights_message_is_visible()
+    await expect(home.overlapping_highlights_message).to_be_visible()
 
     assert (
         "Overlapping highlights are not supported."
@@ -116,7 +116,7 @@ async def test_highlight_box_note_colors(
 
     await home.click_highlight_box_save_button()
 
-    assert await home.small_highlighted_note_box_is_visible()
+    await expect(home.small_highlighted_note_box).to_be_visible()
 
     await home.click_highlights_option()
 
@@ -125,7 +125,7 @@ async def test_highlight_box_note_colors(
         in await home.highlights_option_page.inner_text()
     )
 
-    assert await home.highlights_option_text_color_check_purple.is_visible()
+    await expect(home.highlights_option_text_color_check_purple).to_be_visible()
 
     await home.click_highlights_option_page_menu()
 
@@ -133,7 +133,7 @@ async def test_highlight_box_note_colors(
 
     await chrome_page.keyboard.press("Escape")
 
-    assert await home.highlights_option_text_color_check_green.is_visible()
+    await expect(home.highlights_option_text_color_check_green).to_be_visible()
 
     # THEN: Delete the created highlight
     await home.click_highlights_option_page_menu()

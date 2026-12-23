@@ -40,24 +40,24 @@ async def test_highlight_unsaved_confirmation_dialog(
 
     await home.click_search_result()
 
-    assert await home.unsaved_highlight_dialog_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_visible()
 
     await home.click_cancel_changes_button()
 
     # THEN: Click openstax logo with unsaved highlights and confirmation dialog pops up
     await home.click_openstax_logo()
-    assert await home.unsaved_highlight_dialog_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_visible()
     await home.click_cancel_changes_button()
 
     # THEN: Click logout with unsaved highlights and confirmation dialog pops up
     await home.click_logged_in_user_dropdown()
     await home.click_logout_link()
-    assert await home.unsaved_highlight_dialog_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_visible()
     await home.click_cancel_changes_button()
 
     # THEN: Click Highlights option with unsaved highlights and confirmation dialog pops up
     await home.click_highlights_option()
-    assert await home.unsaved_highlight_dialog_is_visible()
+    await expect(home.unsaved_highlight_dialog).to_be_visible()
     await home.click_cancel_changes_button()
 
     # THEN: Delete existing highlight
